@@ -15,7 +15,7 @@
 - آیکون و هویت بصری Orbita BBQ
 
 ## انتشار و نصب
-یک workflow برای GitHub Pages در مسیر `.github/workflows/pages.yml` اضافه شده است. در صورت پشتیبانی تنظیمات و پلن GitHub از Pages برای این مخزن، از مسیر **Settings → Pages** گزینه **GitHub Actions** را به‌عنوان Source انتخاب کنید. پس از اجرای موفق workflow، آدرس سایت در بخش Pages مخزن نمایش داده می‌شود.
+یک workflow برای GitHub Pages در مسیر `.github/workflows/pages.yml` اضافه شده است. برای فعال‌سازی، از مسیر **Settings → Pages** گزینه **GitHub Actions** را به‌عنوان Build and deployment Source انتخاب کنید. سپس workflow را از تب Actions دوباره اجرا کنید. مخزن فعلاً Private است؛ امکان Pages برای مخزن خصوصی به پلن GitHub وابسته است. اگر حساب اجازه انتشار مخزن خصوصی را ندهد، باید درباره عمومی‌کردن مخزن یا انتخاب میزبان رایگان دیگری تصمیم گرفته شود. هیچ‌کدام از این تغییرات دسترسی را بدون تأیید مالک انجام نمی‌دهیم.
 
 پس از انتشار روی HTTPS:
 - **Android:** لینک سایت را با Chrome باز کنید و از گزینه «نصب برنامه» یا منوی Chrome → Add to Home screen استفاده کنید.
