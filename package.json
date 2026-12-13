@@ -6,7 +6,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "prepare:web": "node scripts/prepare-web.js",
-    "build:win": "npm run prepare:web && electron-builder --win nsis"
+    "build:win": "npm run prepare:web && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
