@@ -1,1 +1,21 @@
-{"name":"Orbita BBQ","short_name":"Orbita BBQ","lang":"fa","dir":"rtl","start_url":"./","display":"standalone","background_color":"#f2f5f7","theme_color":"#172b3a","description":"سامانه آفلاین فروش و صندوق Orbita BBQ","icons":[]}
+{
+  "name": "Orbita BBQ",
+  "short_name": "Orbita",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f5f7",
+  "theme_color": "#172b3a",
+  "description": "سامانه فروش، صندوق و گزارش مالی Orbita BBQ",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
