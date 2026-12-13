@@ -38,7 +38,7 @@ const $=id=>document.getElementById(id), KEY='orbita_bbq_v1';
 const fmt=n=>new Intl.NumberFormat('fa-IR').format(Math.round(Number(n)||0));
 const dateNow=()=>new Date().toISOString();
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
-let data=load(),cart=[],category='همه';
+let data=load(),cart=[],category='همه';if(!data.settings.businessName||data.settings.businessName==='Orbita BBQ')data.settings.businessName='اهواز باربیکیو';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}catch{return {menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}\nfunction applyTheme(theme){const allowed=['light','dark','blue','bbq'];const selected=allowed.includes(theme)?theme:'light';document.body.dataset.theme=selected;if($('themeSelect'))$('themeSelect').value=selected;data.settings.theme=selected;save()}
 if(!data.menu.length){data.menu=[['کباب کوبیده','کباب',180000],['جوجه کباب','کباب',220000],['چنجه','کباب',320000],['برنج','مخلفات',60000],['نوشابه','نوشیدنی',25000],['دوغ','نوشیدنی',30000]].map((a,i)=>({id:i+1,name:a[0],category:a[1],price:a[2]}));save()}
@@ -61,7 +61,7 @@ async function printReceipt(o){
  logo1.src='orbita-logo.svg';logo2.src='icon.svg';
  await Promise.all([loadImage(logo1),loadImage(logo2)]);
  const extra=[card,address,phone].filter(Boolean).length;
- const height=390+items.length*lineH+extra*38;
+ const height=620+items.length*lineH+extra*40;
  const scale=2,canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=height*scale;
  const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
  ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.direction='rtl';
