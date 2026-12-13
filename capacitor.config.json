@@ -1,6 +1,5 @@
 {
   "appId": "com.orbita.bbq",
   "appName": "Orbita BBQ",
-  "webDir": "www",
-  "bundledWebRuntime": false
+  "webDir": "www"
 }
