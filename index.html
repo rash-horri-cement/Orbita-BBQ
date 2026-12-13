@@ -40,7 +40,8 @@ const dateNow=()=>new Date().toISOString();
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 let data=load(),cart=[],category='همه';if(!data.settings.businessName||data.settings.businessName==='Orbita BBQ')data.settings.businessName='اهواز باربیکیو';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}catch{return {menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}\nfunction applyTheme(theme){const allowed=['light','dark','blue','bbq'];const selected=allowed.includes(theme)?theme:'light';document.body.dataset.theme=selected;if($('themeSelect'))$('themeSelect').value=selected;data.settings.theme=selected;save()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function applyTheme(theme){const allowed=['light','dark','blue','bbq'];const selected=allowed.includes(theme)?theme:'light';document.body.dataset.theme=selected;if($('themeSelect'))$('themeSelect').value=selected;data.settings.theme=selected;save()}
 if(!data.menu.length){data.menu=[['کباب کوبیده','کباب',180000],['جوجه کباب','کباب',220000],['چنجه','کباب',320000],['برنج','مخلفات',60000],['نوشابه','نوشیدنی',25000],['دوغ','نوشیدنی',30000]].map((a,i)=>({id:i+1,name:a[0],category:a[1],price:a[2]}));save()}
 $('today').textContent=new Date().toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
