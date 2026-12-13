@@ -1,0 +1,43 @@
+name: Validate Orbita BBQ
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract and validate JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
+          Path("/tmp/orbita-bbq.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/orbita-bbq.js
+      - name: Validate manifest and required files
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("manifest.json").read_text(encoding="utf-8"))
+          required = ["index.html", "manifest.json", "sw.js", "icon.svg"]
+          missing = [name for name in required if not Path(name).is_file()]
+          if missing:
+              raise SystemExit("Missing files: " + ", ".join(missing))
+          if manifest.get("name") != "Orbita BBQ":
+              raise SystemExit("Unexpected application name in manifest")
+          print("Orbita BBQ files and manifest look valid.")
+          PY
