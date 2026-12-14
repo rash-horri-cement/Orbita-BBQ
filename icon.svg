@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#542416"/><stop offset="1" stop-color="#24130f"/></linearGradient>
- <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd66b"/><stop offset=".55" stop-color="#ff8b25"/><stop offset="1" stop-color="#d94320"/></linearGradient>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="220" r="166" fill="none" stroke="#f6b84a" stroke-width="10" opacity=".8"/>
-<path d="M256 68c-18 54-66 78-64 132 1 31 21 51 46 43 23-8 26-35 18-56 49 32 79 75 69 121-10 48-49 79-107 79-63 0-108-41-108-99 0-39 22-69 56-103-3 32 10 50 30 48 32-3 37-77 60-165z" fill="url(#fire)"/>
-<g transform="rotate(-13 256 238)" stroke="#ffe0a0" stroke-width="8" stroke-linecap="round">
- <path d="M115 226h282" stroke="#e9e3d8" stroke-width="13"/>
- <rect x="143" y="185" width="48" height="82" rx="15" fill="#9e482b" stroke="#f4b05b"/>
- <rect x="211" y="185" width="48" height="82" rx="15" fill="#c15b2d" stroke="#f4b05b"/>
- <rect x="279" y="185" width="48" height="82" rx="15" fill="#9e482b" stroke="#f4b05b"/>
- <rect x="347" y="185" width="36" height="82" rx="14" fill="#c15b2d" stroke="#f4b05b"/>
-</g>
-<text x="256" y="405" text-anchor="middle" fill="#fff7e8" font-family="Tahoma,Arial,sans-serif" font-size="54" font-weight="800">AHVAZ</text>
-<text x="256" y="463" text-anchor="middle" fill="#ffc15a" font-family="Arial,sans-serif" font-size="43" font-weight="900" letter-spacing="7">BBQ</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263b3b"/><stop offset="1" stop-color="#101e25"/></linearGradient><linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd36c"/><stop offset="1" stop-color="#ef642e"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="256" r="187" fill="none" stroke="#e9a94c" stroke-width="9"/><path d="M256 91c-12 42-49 68-49 108 0 22 13 37 31 37 20 0 31-20 27-43 35 25 57 57 57 92 0 52-31 89-79 89s-83-34-83-82c0-26 12-50 37-77-2 28 8 42 23 42 23 0 27-45 36-166z" fill="url(#fire)"/><g fill="none" stroke="#fff4df" stroke-width="16" stroke-linecap="round"><path d="M132 300h248M148 347h216M164 394h184"/><path d="M156 287l-19 121M356 287l19 121"/></g><g fill="#f3b35a"><circle cx="193" cy="300" r="10"/><circle cx="256" cy="300" r="10"/><circle cx="319" cy="300" r="10"/></g></svg>
