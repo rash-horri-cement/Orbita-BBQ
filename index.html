@@ -288,7 +288,7 @@ $('addReceiptDetail').onclick=()=>{data.settings.receiptDetails=data.settings.re
 $('themeSelect').value=data.settings.theme||'light';$('themeSelect').onchange=()=>applyTheme($('themeSelect').value);applyTheme(data.settings.theme||'light');renderReceiptDetails();renderProducts();renderCart();
 let deferredInstallPrompt=null;const installButton=$('installApp');
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installButton.classList.remove('hidden')});
-installButton.onclick=async()=>{if(!deferredInstallPrompt){alert('برای نصب، برنامه را با Chrome باز کنید و از منوی مرورگر گزینه Install app یا Add to Home Screen را بزنید.');return}deferredInstallPrompt.await orbitaPrompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installButton.classList.add('hidden')};
+installButton.onclick=async()=>{if(!deferredInstallPrompt){alert('برای نصب، برنامه را با Chrome باز کنید و از منوی مرورگر گزینه Install app یا Add to Home Screen را بزنید.');return}deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installButton.classList.add('hidden')};
 window.addEventListener('appinstalled',()=>installButton.classList.add('hidden'));
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
