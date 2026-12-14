@@ -8,6 +8,8 @@ on:
       - "manifest.json"
       - "sw.js"
       - "icon.svg"
+      - "icon-foreground.svg"
+      - "scripts/generate-icons.js"
       - "package.json"
       - "capacitor.config.json"
       - "electron/**"
@@ -33,6 +35,8 @@ jobs:
         run: npm run prepare:web
       - name: Create Android project
         run: npx cap add android
+      - name: Generate Android launcher icons
+        run: npm run generate:icons -- --android
       - name: Sync Android project
         run: npx cap sync android
       - name: Build APK
