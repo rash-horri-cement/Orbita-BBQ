@@ -4,6 +4,7 @@ const path = require('node:path');
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     height: 940,
     minWidth: 980,
     minHeight: 680,
