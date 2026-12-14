@@ -272,7 +272,8 @@ async function verifyOwnerPassword(message){const value=await orbitaPrompt(messa
 function applyAccessRole(role){currentRole=role;$('accessGate').style.display='none';document.querySelectorAll('.tabs button').forEach(b=>b.style.display=role==='owner'||b.dataset.page==='sale'?'':'none');$('switchUser').textContent=role==='owner'?'خروج مالک':'تغییر کاربر';$('cashierCustomerFields').style.display='';$('cashierDiscountField').style.display=role==='cashier'?'none':'';$('cashierVatField').style.display='';if(role==='cashier'){$('discount').value='0';$('pointsToRedeem').value='0';$('vatEnabled').checked=false;showPage('sale');renderCart()}else showPage('sale')}
 function refreshOwnerLogin(){const first=!data.settings.ownerPasswordHash;$('ownerConfirmField').style.display=first?'grid':'none';$('ownerLogin').textContent=first?'ثبت رمز و ورود مالک':'ورود مالک';$('accessHint').textContent=first?'برای شروع، رمز اختصاصی حداقل ۶ کاراکتری وارد و در کادر بعدی تکرار کنید.':'رمز مالک را وارد کنید تا وارد پنل مدیریت شوید.';}
 refreshOwnerLogin();
-$('ownerLoginPassword').readOnly=false;$('ownerLoginPassword').disabled=false;$('ownerLoginConfirm').readOnly=false;$('ownerLoginConfirm').disabled=false;\n$('ownerLoginForm').addEventListener('submit',async event=>{
+$('ownerLoginPassword').readOnly=false;$('ownerLoginPassword').disabled=false;$('ownerLoginConfirm').readOnly=false;$('ownerLoginConfirm').disabled=false;
+$('ownerLoginForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const button=$('ownerLogin'),value=$('ownerLoginPassword').value;
  if(button.disabled)return;
