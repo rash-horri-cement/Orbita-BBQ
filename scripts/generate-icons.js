@@ -52,17 +52,20 @@ async function main() {
 
   const valuesDir = path.join(res, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
-  const colorsPath = path.join(valuesDir, 'colors.xml');
-  let colors = fs.existsSync(colorsPath)
-    ? fs.readFileSync(colorsPath, 'utf8')
-    : '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n';
-  if (!colors.includes('name="ic_launcher_background"')) {
-    colors = colors.replace('</resources>', '    <color name="ic_launcher_background">#172b3a</color>\n</resources>');
+  const backgroundPath = path.join(valuesDir, 'ic_launcher_background.xml');
+  let backgroundXml = fs.existsSync(backgroundPath)
+    ? fs.readFileSync(backgroundPath, 'utf8')
+    : '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n';
+  if (backgroundXml.includes('name="ic_launcher_background"')) {
+    backgroundXml = backgroundXml.replace(
+      /(<color name="ic_launcher_background">)[^<]*(<\\/color>)/,
+      '$1#172b3a$2'
+    );
   } else {
-    colors = colors.replace(/(<color name="ic_launcher_background">)[^<]*(<\/color>)/,
-      '$1#172b3a$2');
+    backgroundXml = backgroundXml.replace('</resources>',
+      '    <color name="ic_launcher_background">#172b3a</color>\\n</resources>');
   }
-  fs.writeFileSync(colorsPath, colors);
+  fs.writeFileSync(backgroundPath, backgroundXml);
   console.log('Android launcher icons generated.');
 }
 
