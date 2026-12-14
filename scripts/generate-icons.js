@@ -13,7 +13,13 @@ async function main() {
   fs.mkdirSync(buildDir, { recursive: true });
   const pngPath = path.join(buildDir, 'orbita-bbq-icon.png');
   await sharp(artwork).resize(1024, 1024).png().toFile(pngPath);
-  fs.writeFileSync(path.join(buildDir, 'icon.ico'), await pngToIco([pngPath]));
+  const icoPaths = [];
+  for (const size of [16, 24, 32, 48, 64, 128, 256]) {
+    const iconPng = path.join(buildDir, 'orbita-bbq-icon-' + size + '.png');
+    await sharp(artwork).resize(size, size).png().toFile(iconPng);
+    icoPaths.push(iconPng);
+  }
+  fs.writeFileSync(path.join(buildDir, 'icon.ico'), await pngToIco(icoPaths));
 
   if (!makeAndroid) {
     console.log('Windows icon generated.');
