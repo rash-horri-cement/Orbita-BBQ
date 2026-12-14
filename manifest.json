@@ -1,6 +1,6 @@
 {
-  "name": "Orbita BBQ",
-  "short_name": "Orbita",
+  "name": "اهواز باربیکیو",
+  "short_name": "اهواز BBQ",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
@@ -9,7 +9,7 @@
   "orientation": "any",
   "background_color": "#f2f5f7",
   "theme_color": "#172b3a",
-  "description": "سامانه فروش، صندوق و گزارش مالی Orbita BBQ",
+  "description": "سامانه فروش، صندوق و گزارش مالی اهواز باربیکیو",
   "icons": [
     {
       "src": "./icon.svg",
