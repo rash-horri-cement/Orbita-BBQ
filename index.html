@@ -193,11 +193,11 @@ $('restore').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].t
 function invItem(id){return data.inventory.find(x=>String(x.id)===String(id))}
 function invFmt(v){return Number(v||0).toLocaleString('fa-IR',{maximumFractionDigits:3})}
 function invMove(item,qty,type,note,ref){const before=Number(item.stock)||0;item.stock=Math.max(0,before+qty);data.inventoryMoves.push({id:'M'+Date.now()+Math.random().toString(16).slice(2,6),itemId:item.id,itemName:item.name,unit:item.unit,qty:Math.abs(qty),delta:qty,before,after:item.stock,type,note:note||'',ref:ref||'',createdAt:dateNow()})}
-function orderRecipeNeeds(order){const needs={};(order.items||[]).forEach(line=>{const p=data.menu.find(x=>x.id===line.id)||data.menu.find(x=>x.name===line.name);(p?.recipe||[]).forEach(r=>{needs[r.inventoryId]=(needs[r.inventoryId]||0)+Number(r.qty||0)*Number(line.qty||0)})});return needs}
+function orderRecipeNeeds(order){const needs={};if(order.inventoryApplied&&Array.isArray(order.inventoryConsumption)){order.inventoryConsumption.forEach(r=>{needs[r.inventoryId]=(needs[r.inventoryId]||0)+Number(r.qty||0)});return needs}(order.items||[]).forEach(line=>{const p=data.menu.find(x=>x.id===line.id)||data.menu.find(x=>x.name===line.name);(p?.recipe||[]).forEach(r=>{needs[r.inventoryId]=(needs[r.inventoryId]||0)+Number(r.qty||0)*Number(line.qty||0)})});return needs}
 function applyOrderInventory(order,direction,checkOnly){const needs=orderRecipeNeeds(order);for(const [id,qty] of Object.entries(needs)){const item=invItem(id);if(!item){alert('یکی از مواد اولیه دستور مصرف حذف شده است؛ ابتدا رسپی را اصلاح کنید.');return false}if(direction<0&&Number(item.stock)<qty-1e-9){alert('موجودی «'+item.name+'» کافی نیست. موجودی: '+invFmt(item.stock)+' '+item.unit+'، نیاز سفارش: '+invFmt(qty)+' '+item.unit);return false}}
 if(checkOnly)return true;
 for(const [id,qty] of Object.entries(needs)){const item=invItem(id);invMove(item,direction*qty,direction<0?'sale':'sale-return',(direction<0?'مصرف بابت فیش ':'برگشت مصرف فیش ')+order.id,'فیش '+order.id)}
-order.inventoryApplied=direction<0;return true}
+if(direction<0)order.inventoryConsumption=Object.entries(needs).map(([inventoryId,qty])=>({inventoryId,qty}));order.inventoryApplied=direction<0;return true}
 function renderInventory(){
  const low=data.inventory.filter(x=>Number(x.stock)<=Number(x.min||0));
  const today=dayKey(new Date()),used=data.inventoryMoves.filter(m=>m.type==='sale'&&dayKey(m.createdAt)===today).length;
