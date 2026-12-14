@@ -1,5 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
-
 contextBridge.exposeInMainWorld('orbitaPrinter', {
-  printReceipt: () => ipcRenderer.invoke('orbita:print-receipt')
+  getPrinters: () => ipcRenderer.invoke('orbita:get-printers'),
+  printReceipt: (printerName) => ipcRenderer.invoke('orbita:print-receipt', printerName)
 });
