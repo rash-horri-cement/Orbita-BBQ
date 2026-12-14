@@ -37,7 +37,7 @@ jobs:
           missing = [name for name in required if not Path(name).is_file()]
           if missing:
               raise SystemExit("Missing files: " + ", ".join(missing))
-          if manifest.get("name") != "Orbita BBQ":
+          if manifest.get("name") != "اهواز باربیکیو":
               raise SystemExit("Unexpected application name in manifest")
-          print("Orbita BBQ files and manifest look valid.")
+          print("Ahvaz BBQ files and manifest look valid.")
           PY
