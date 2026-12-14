@@ -6,6 +6,7 @@ function createWindow() {
   win.once('ready-to-show',()=>win.show());
 }
 function physicalPrinters(printers){const virtual=/pdf|xps|onenote|fax|document writer|print to file/i;return(printers||[]).filter(p=>!virtual.test(p.name||''));}
+ipcMain.on('orbita:refocus',event=>{const win=BrowserWindow.fromWebContents(event.sender);if(win&&!win.isDestroyed()){win.blur();win.focus();}});
 ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
   catch(error){return{ok:false,error:error?.message||'خطا در دریافت فهرست چاپگرها.'};}
