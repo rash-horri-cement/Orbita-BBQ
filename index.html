@@ -135,6 +135,8 @@ async function printReceipt(o){
      const result = await window.orbitaPrinter.printReceipt();
      if (!result || !result.ok) throw new Error(result?.error || 'چاپگر پیش‌فرض ویندوز در دسترس نیست.');
      $('receipt').classList.add('hidden');
+   } else if (/Electron/i.test(navigator.userAgent)) {
+     throw new Error('ماژول چاپ مستقیم ویندوز بارگذاری نشده است؛ برنامه را ببندید و نسخه نصب‌شده را دوباره اجرا کنید.');
    } else {
      window.print();
      setTimeout(()=>$('receipt').classList.add('hidden'),800);
