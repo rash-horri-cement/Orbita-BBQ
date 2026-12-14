@@ -8,7 +8,26 @@
 :root{--navy:#172b3a;--blue:#2878a8;--gold:#e5a83b;--bg:#f2f5f7;--ink:#172b3a;--muted:#71808b;--line:#e2e8ec;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:var(--navy);color:white}.app{max-width:1400px;margin:auto;min-height:100vh}.top{background:var(--navy);color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:12px;direction:rtl;justify-content:flex-start}.mark{width:42px;height:42px;border-radius:13px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-weight:bold;font-size:22px}.brand strong{font-size:20px;letter-spacing:1px}.brand small{display:block;color:#b9c9d2;margin-top:3px}.date{font-size:12px;color:#d4e0e6}.tabs{display:flex;gap:8px;padding:14px 18px;overflow:auto;background:white;border-bottom:1px solid var(--line)}.tabs button{background:transparent;color:var(--muted);white-space:nowrap}.tabs button.active{background:#e8f1f6;color:var(--blue);font-weight:bold}.page{padding:20px}.hidden{display:none!important}.grid{display:grid;grid-template-columns:1.35fr .85fr;gap:18px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 3px 14px #1b344008}.panel h2,.panel h3{margin:0 0 15px}.muted{color:var(--muted);font-size:13px}.categories{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.categories button{background:#eef3f6;color:var(--ink)}.categories button.active{background:var(--blue);color:white}.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.product{background:#fff;border:1px solid var(--line);color:var(--ink);text-align:right;padding:14px;min-height:95px}.product b{display:block;margin-bottom:9px}.product span{color:var(--blue);font-weight:bold;font-size:13px}.cart-row{display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}.qty{display:flex;align-items:center;gap:7px}.qty button{padding:5px 9px;background:#edf2f5;color:var(--ink)}.totals{margin-top:15px;display:grid;gap:10px}.total-line{display:flex;justify-content:space-between}.grand{font-size:20px;font-weight:bold;color:var(--blue);padding-top:12px;border-top:1px dashed var(--line)}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted)}input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.primary{background:var(--blue)}.gold{background:var(--gold);color:var(--navy)}.danger{background:#fff0ee;color:#b33}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat{background:white;padding:17px;border-radius:14px;border:1px solid var(--line)}.stat span{font-size:12px;color:var(--muted)}.stat b{display:block;font-size:20px;margin-top:9px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:normal}.empty{text-align:center;padding:25px;color:var(--muted)}.notice{background:#fff7e5;border:1px solid #f1dfb5;border-radius:12px;padding:12px;color:#73531c;font-size:12px;line-height:1.8}.footer{text-align:center;color:#8a969e;padding:22px;font-size:11px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.page{padding:12px}.top{padding:14px}.date{display:none}}
-@page{size:80mm auto;margin:0}\n@media print{body *{visibility:hidden!important}#receipt,#receipt *{visibility:visible!important}#receipt{display:block!important;position:absolute;inset:0 auto auto 0;width:78mm;padding:0;color:#000;background:#fff}.receipt-image{display:block;width:100%;height:auto}.no-print{display:none!important}}
+@page{size:80mm auto;margin:0}
+@media print{
+ html,body{margin:0!important;padding:0!important;background:#fff!important;width:80mm!important}
+ body *{visibility:hidden!important}
+ #receipt,#receipt *{visibility:visible!important}
+ #receipt{display:block!important;position:absolute!important;top:0!important;left:0!important;width:80mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
+ #receipt .receipt-paper{display:block!important;width:78mm!important;margin:0 auto!important;padding:3mm 2mm!important;background:#fff!important;color:#000!important;font-family:Tahoma,Arial,sans-serif!important;font-size:11px!important;direction:rtl!important;box-sizing:border-box!important}
+ #receipt .r-center{text-align:center!important}
+ #receipt .r-title{font-size:17px!important;font-weight:bold!important;margin:0 0 5px!important}
+ #receipt .r-sub{font-size:12px!important;margin-bottom:8px!important}
+ #receipt .r-line{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:5px!important;margin:5px 0!important;line-height:1.55!important}
+ #receipt .r-item{display:flex!important;justify-content:space-between!important;gap:4px!important;padding:5px 0!important;border-bottom:1px dashed #888!important;line-height:1.5!important}
+ #receipt .r-item-name{flex:1!important;overflow-wrap:anywhere!important}
+ #receipt .r-item-price{white-space:nowrap!important;text-align:left!important}
+ #receipt .r-head{font-weight:bold!important;border-bottom:1px solid #222!important;padding-bottom:5px!important}
+ #receipt .r-rule{border-top:1px dashed #222!important;margin:7px 0!important;height:0!important}
+ #receipt .r-total{font-size:13px!important;font-weight:bold!important;border-top:1px solid #222!important;padding-top:7px!important}
+ #receipt .r-note{margin:7px 0!important;line-height:1.6!important;overflow-wrap:anywhere!important}
+ #receipt .r-thanks{font-weight:bold!important;margin:10px 0 7px!important}
+}
 
 /* Orbita theme presets */
 body[data-theme="dark"]{--bg:#101820;--ink:#edf4f7;--muted:#a9bac4;--line:#344650;--white:#1b2a34}
@@ -92,58 +111,42 @@ $('discount').oninput=renderCart;$('vatEnabled').onchange=renderCart;$('pointsTo
 $('cashAmount').oninput=()=>renderCart();$('payment').onchange=()=>{let on=$('payment').value==='ترکیبی';$('splitFields').classList.toggle('hidden',!on);if(on){const t=cartTotals();$('cashAmount').value=0;$('cardAmount').value=t.total}};
 $('checkout').onclick=()=>{if(!cart.length)return alert('ابتدا حداقل یک آیتم انتخاب کنید.');const phone=$('customerPhone').value.trim(),firstName=$('customerFirstName').value.trim(),lastName=$('customerLastName').value.trim();if((phone||firstName||lastName)&&(!phone||!firstName||!lastName))return alert('برای ثبت مشتری، نام، نام خانوادگی و شماره موبایل را کامل وارد کنید.');const t=cartTotals(),sub=t.sub,discount=t.discount,vatEnabled=currentRole!=='cashier'&&$('vatEnabled').checked,vatAmount=t.vat,total=t.total,payment=$('payment').value,cash=payment==='نقدی'?total:payment==='ترکیبی'?Math.max(0,+$('cashAmount').value||0):0,card=payment==='کارت‌خوان'?total:payment==='ترکیبی'?Math.max(0,+$('cardAmount').value||0):0;if(payment==='ترکیبی'&&cash+card!==total)return alert('جمع مبلغ نقدی و کارت‌خوان باید دقیقاً برابر مبلغ نهایی باشد.');let customer=null;if(phone){customer=getCustomerByPhone(phone);if(!customer){customer={id:'C'+Date.now(),member:!!$('customerMember').checked,memberCode:'ORB'+String(Date.now()).slice(-8),createdAt:dateNow()};data.customers.push(customer)}Object.assign(customer,{firstName,lastName,phone,member:!!$('customerMember').checked||!!customer.member,updatedAt:dateNow()});if(customer.member&&!customer.memberCode)customer.memberCode='ORB'+String(Date.now()).slice(-8)}const pointsEarned=customer&&customer.member?Math.floor(Math.max(0,sub-discount)/Math.max(1,Number(data.settings.loyalty.pointStep)||100000)):0;const o={id:data.next++,createdAt:dateNow(),items:cart.map(x=>({...x})),subtotal:sub,manualDiscount:t.manual,memberDiscount:t.memberDiscount,pointsDiscount:t.pointsDiscount,pointsRedeemed:t.pointsRedeemed,pointsEarned,customerId:customer?.id||null,customerName:customer?firstName+' '+lastName:'',customerPhone:customer?.phone||'',memberCode:customer?.memberCode||'',discount,vatEnabled,vatAmount,total,payment,cashAmount:cash,cardAmount:card,note:$('orderNote').value};if(!applyOrderInventory(o,-1,true))return;applyOrderInventory(o,-1,false);data.orders.push(o);save();cart=[];$('discount').value=0;$('pointsToRedeem').value=0;$('vatEnabled').checked=false;$('orderNote').value='';$('customerPhone').value=$('customerFirstName').value=$('customerLastName').value='';$('customerMember').checked=true;$('customerLoyaltyHint').textContent='با ثبت شماره و نام، پرونده مشتری ساخته می‌شود.';renderCart();printReceipt(o);};
 async function printReceipt(o){
- const width=576,pad=28,lineH=42,items=o.items||[];
- const settings=data.settings||{};
- const details=Array.isArray(settings.receiptDetails)?settings.receiptDetails:[];
- const title='اهواز باربیکیو';
- const extra=details.filter(d=>d&&d.label&&d.value).length;
- const height=700+items.length*lineH+extra*40+(o.customerName?150:0);
- const scale=2,canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=height*scale;
- const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
- ctx.fillStyle='#111';ctx.textBaseline='middle';ctx.direction='rtl';
- const right=width-pad,left=pad,center=width/2;
- const line=(y)=>{ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(width-pad,y);ctx.stroke()};
- const txt=(t,x,y,size=23,align='right',weight='normal')=>{ctx.font=weight+' '+size+'px Tahoma,Arial,sans-serif';ctx.textAlign=align;ctx.direction=align==='right'?'rtl':'ltr';ctx.fillText(String(t),x,y,width-2*pad)};
- ctx.font='bold 34px Tahoma,Arial,sans-serif';ctx.textAlign='center';ctx.direction='rtl';ctx.fillText(title,center,38);
- txt('فیش فروش'+(o.cancelled?' - لغو شده':''),center,82,22,'center','bold');
- txt('شماره فاکتور: '+fmt(o.id),right,123,19);
- txt(new Date(o.createdAt).toLocaleString('fa-IR'),left,123,17,'left');
- line(151);
- txt('شرح سفارش',right-12,178,19,'right','bold');txt('مبلغ (تومان)',left+12,178,19,'left','bold');
- ctx.strokeStyle='#333';ctx.beginPath();ctx.moveTo(center,157);ctx.lineTo(center,190+items.length*lineH);ctx.stroke();
- line(198);
- let y=222;
- for(const item of items){
-   txt(item.name+' × '+fmt(item.qty),right-12,y,20,'right');
-   txt(fmt(item.price*item.qty),left+12,y,20,'left');
-   y+=lineH;line(y-20);
- }
- y+=4;
- txt('جمع جزء',right,y,20);txt(fmt(o.subtotal),left,y,20,'left');y+=38;
- txt('تخفیف',right,y,20);txt(fmt(o.discount),left,y,20,'left');y+=36;if(o.vatEnabled){txt('مالیات بر ارزش افزوده (۱۰٪)',right,y,18);txt(fmt(o.vatAmount??Math.round(Math.max(0,o.subtotal-o.discount)*.10)),left,y,18,'left');y+=38}line(y-18);
- txt('مبلغ نهایی',right,y,24,'right','bold');txt(fmt(o.total)+' '+(settings.currency||'تومان'),left,y,23,'left','bold');y+=42;
- if(o.customerName){txt('مشتری: '+o.customerName,right,y,18);y+=30;if(o.customerPhone){txt('موبایل: '+o.customerPhone,right,y,17);y+=28}if(o.memberCode){txt('عضو باشگاه: '+o.memberCode,right,y,16);y+=28}if(o.pointsEarned){txt('امتیاز کسب‌شده: '+fmt(o.pointsEarned),right,y,16);y+=28}}txt('روش پرداخت: '+(o.payment||''),right,y,18);y+=34;
- if(o.payment==='ترکیبی'){txt('نقدی: '+fmt(o.cashAmount||0),right,y,18);y+=30;txt('کارت‌خوان: '+fmt(o.cardAmount||0),right,y,18);y+=30}
- if(o.note){txt('توضیحات: '+o.note,right,y,17);y+=34}
- line(y);y+=30;
- txt('از خرید شما سپاسگزاریم',center,y,23,'center','bold');y+=36;
- details.filter(d=>d&&String(d.label||'').trim()&&String(d.value||'').trim()).forEach(d=>{txt(String(d.label).trim()+': '+String(d.value).trim(),center,y,16,'center');y+=32});
- const img=document.createElement('img');img.className='receipt-image';img.alt='فیش فروش اهواز باربیکیو';img.src=canvas.toDataURL('image/png');
- $('receipt').classList.remove('hidden');$('receipt').innerHTML='';$('receipt').appendChild(img);
+ const settings=data.settings||{},details=Array.isArray(settings.receiptDetails)?settings.receiptDetails:[];
+ const items=Array.isArray(o.items)?o.items:[];
+ const rows=items.map(item=>'<div class="r-item"><div class="r-item-name">'+esc(item.name)+' × '+fmt(item.qty)+'</div><div class="r-item-price">'+fmt(Number(item.price||0)*Number(item.qty||0))+' تومان</div></div>').join('');
+ const info=details.filter(d=>d&&String(d.label||'').trim()&&String(d.value||'').trim()).map(d=>'<div class="r-center">'+esc(String(d.label).trim())+': '+esc(String(d.value).trim())+'</div>').join('');
+ let customer='';
+ if(o.customerName)customer+='<div class="r-line"><span>مشتری</span><b>'+esc(o.customerName)+'</b></div>';
+ if(o.customerPhone)customer+='<div class="r-line"><span>موبایل</span><b>'+esc(o.customerPhone)+'</b></div>';
+ if(o.memberCode)customer+='<div class="r-line"><span>عضویت</span><b>'+esc(o.memberCode)+'</b></div>';
+ if(o.pointsEarned)customer+='<div class="r-line"><span>امتیاز کسب‌شده</span><b>'+fmt(o.pointsEarned)+'</b></div>';
+ const split=o.payment==='ترکیبی'?'<div class="r-line"><span>نقدی</span><b>'+fmt(o.cashAmount||0)+' تومان</b></div><div class="r-line"><span>کارت‌خوان</span><b>'+fmt(o.cardAmount||0)+' تومان</b></div>':'';
+ $('receipt').innerHTML='<div class="receipt-paper"><header class="r-center r-title">'+esc(settings.businessName||'اهواز باربیکیو')+'</header><div class="r-center r-sub">'+(o.cancelled?'فاکتور لغو شده':'فیش فروش')+'</div><div class="r-line"><span>شماره فاکتور</span><b>'+fmt(o.id)+'</b></div><div class="r-line"><span>تاریخ</span><b>'+esc(new Date(o.createdAt).toLocaleString('fa-IR'))+'</b></div><div class="r-rule"></div><div class="r-line r-head"><b>شرح سفارش</b><b>مبلغ</b></div>'+rows+'<div class="r-rule"></div><div class="r-line"><span>جمع جزء</span><b>'+fmt(o.subtotal)+' تومان</b></div><div class="r-line"><span>تخفیف</span><b>'+fmt(o.discount)+' تومان</b></div>'+(o.vatEnabled?'<div class="r-line"><span>مالیات ارزش افزوده</span><b>'+fmt(o.vatAmount||0)+' تومان</b></div>':'')+'<div class="r-rule"></div><div class="r-line r-total"><b>مبلغ نهایی</b><b>'+fmt(o.total)+' '+esc(settings.currency||'تومان')+'</b></div>'+customer+'<div class="r-line"><span>روش پرداخت</span><b>'+esc(o.payment||'')+'</b></div>'+split+(o.note?'<div class="r-note">توضیحات: '+esc(o.note)+'</div>':'')+'<div class="r-rule"></div><div class="r-center r-thanks">از خرید شما سپاسگزاریم</div>'+info+'</div>';
+ $('receipt').classList.remove('hidden');
  try {
-   if (window.orbitaPrinter && typeof window.orbitaPrinter.printReceipt === 'function') {
-     const result = await window.orbitaPrinter.printReceipt();
-     if (!result || !result.ok) throw new Error(result?.error || 'چاپگر پیش‌فرض ویندوز در دسترس نیست.');
+   if(window.orbitaPrinter&&typeof window.orbitaPrinter.getPrinters==='function'&&typeof window.orbitaPrinter.printReceipt==='function'){
+     const result=await window.orbitaPrinter.getPrinters();
+     if(!result||!result.ok||!result.printers?.length)throw new Error(result?.error||'هیچ چاپگر فیزیکی متصل و آماده‌ای پیدا نشد.');
+     const list=result.printers;
+     const menu=list.map((p,i)=>(i+1)+') '+p.name+(p.isDefault?' (پیش‌فرض)':'')).join('\n');
+     const preferred=list.findIndex(p=>p.isDefault);
+     const answer=prompt('شماره چاپگری را که می‌خواهید فیش روی آن چاپ شود وارد کنید:\n'+menu,String(preferred>=0?preferred+1:1));
+     if(answer===null){$('receipt').classList.add('hidden');return}
+     const index=Number(answer)-1;
+     if(!Number.isInteger(index)||index<0||index>=list.length)throw new Error('شماره چاپگر معتبر نیست.');
+     const printed=await window.orbitaPrinter.printReceipt(list[index].name);
+     if(!printed||!printed.ok)throw new Error(printed?.error||'چاپگر فیش را نپذیرفت.');
      $('receipt').classList.add('hidden');
-   } else if (/Electron/i.test(navigator.userAgent)) {
-     throw new Error('ماژول چاپ مستقیم ویندوز بارگذاری نشده است؛ برنامه را ببندید و نسخه نصب‌شده را دوباره اجرا کنید.');
-   } else {
+     alert('فیش با موفقیت به چاپگر «'+printed.printer+'» ارسال شد.');
+   }else if(/Electron/i.test(navigator.userAgent)){
+     throw new Error('ارتباط چاپگر برنامه برقرار نیست. برنامه را کامل ببندید و دوباره اجرا کنید.');
+   }else{
      window.print();
-     setTimeout(()=>$('receipt').classList.add('hidden'),800);
+     setTimeout(()=>$('receipt').classList.add('hidden'),1200);
    }
- } catch (error) {
+ }catch(error){
    $('receipt').classList.add('hidden');
-   alert('چاپ انجام نشد: '+(error?.message || 'خطای نامشخص'));
+   alert('فیش ساخته شد، اما چاپ انجام نشد: '+(error?.message||'خطای نامشخص')+'\nفاکتور در بخش «فاکتورها» ذخیره است و می‌توانید دوباره چاپ کنید.');
  }
 }
 async function editOrder(id){if(currentRole!=='owner')return alert('فقط مالک مجاز به اصلاح فاکتور است.');if(!await verifyOwnerPassword('برای اصلاح فاکتور رمز مالک را وارد کنید:'))return;let o=data.orders.find(x=>x.id===id);if(!o||o.cancelled)return;if(o.customerId)return alert('برای حفظ دقت سوابق باشگاه و امتیازها، فاکتور مشتری‌دار را فعلاً اصلاح نکنید؛ در صورت نیاز آن را لغو و سفارش صحیح جدید ثبت کنید.');let quantities=[];for(const item of o.items){let answer=prompt('تعداد «'+item.name+'» را وارد کنید (برای حذف ۰):',String(item.qty));if(answer===null)return;let qty=Number(answer);if(!Number.isInteger(qty)||qty<0)return alert('تعداد باید عدد صحیح و صفر یا بیشتر باشد.');quantities.push(qty)}let discountText=prompt('مبلغ تخفیف (تومان):',String(o.discount));if(discountText===null)return;let discount=Number(discountText);if(!Number.isFinite(discount)||discount<0)return alert('مبلغ تخفیف نامعتبر است.');let items=o.items.map((x,i)=>({...x,qty:quantities[i]})).filter(x=>x.qty>0);if(!items.length)return alert('برای حذف کامل فاکتور از گزینه لغو استفاده کنید.');let subtotal=items.reduce((sum,x)=>sum+x.price*x.qty,0),net=subtotal-Math.min(subtotal,discount),vatEnabled=confirm('مالیات بر ارزش افزوده ۱۰٪ برای این فاکتور اعمال شود؟'),vatAmount=vatEnabled?Math.round(net*.10):0,total=net+vatAmount,payment=prompt('روش پرداخت را دقیقاً وارد کنید: نقدی / کارت‌خوان / ترکیبی',o.payment);if(payment===null)return;if(!['نقدی','کارت‌خوان','ترکیبی'].includes(payment))return alert('روش پرداخت نامعتبر است.');let cash=0;if(payment==='نقدی')cash=total;else if(payment==='ترکیبی'){let cashText=prompt('مبلغ دریافتی نقدی:',String(o.cashAmount||0));if(cashText===null)return;cash=Number(cashText)}if(!Number.isFinite(cash)||cash<0||cash>total)return alert('مبلغ نقدی نامعتبر است.');let note=prompt('توضیحات سفارش:',o.note||'');if(note===null)return;if(o.inventoryApplied){applyOrderInventory(o,1,false);o.inventoryApplied=false;}const revised={...o,items};if(!applyOrderInventory(revised,-1,true)){applyOrderInventory(o,-1,false);return;}applyOrderInventory(revised,-1,false);o.items=items;o.inventoryApplied=true;o.subtotal=subtotal;o.discount=Math.min(subtotal,discount);o.vatEnabled=vatEnabled;o.vatAmount=vatAmount;o.total=total;o.payment=payment;o.cashAmount=cash;o.cardAmount=total-cash;o.note=note;o.editedAt=dateNow();save();renderOrders();renderReport();alert('فاکتور اصلاح شد. برای ثبت سابقه، زمان اصلاح نیز ذخیره شد.')}
