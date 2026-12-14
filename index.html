@@ -306,7 +306,7 @@ $('saveReceiptLayout').onclick=()=>{data.settings.receiptLayout=receiptLayoutFro
 $('resetReceiptLayout').onclick=()=>{data.settings.receiptLayout=receiptLayoutDefaults();data.settings.receiptFooterText='';if($('rcFooterText'))$('rcFooterText').value='';save();loadReceiptLayoutControls();alert('تنظیمات فیش به حالت پیش‌فرض برگشت.')};
 if($('rcFooterText')){$('rcFooterText').value=data.settings.receiptFooterText||'';$('rcFooterText').oninput=renderReceiptPreview;}
 $('refreshReceiptPreview').onclick=renderReceiptPreview;
-$('testReceiptPrint').onclick=async()=>{data.settings.receiptLayout=receiptLayoutFromControls();save();await printReceipt({id:'TEST',createdAt:new Date().toISOString(),items:[{name:'کباب کوبیده',qty:2,price:180000},{name:'جوجه کباب',qty:1,price:220000}],subtotal:580000,discount:0,total:580000,payment:'کارت‌خوان',vatEnabled:false,note:'نمونه آزمایشی',customerName:'مشتری نمونه',customerPhone:'09121234567'});};
+$('testReceiptPrint').onclick=async()=>{data.settings.receiptLayout=receiptLayoutFromControls();data.settings.receiptFooterText=$('rcFooterText')?.value||'';save();await printReceipt({id:'TEST',createdAt:new Date().toISOString(),items:[{name:'کباب کوبیده',qty:2,price:180000},{name:'جوجه کباب',qty:1,price:220000}],subtotal:580000,discount:0,total:580000,payment:'کارت‌خوان',vatEnabled:false,note:'نمونه آزمایشی',customerName:'مشتری نمونه',customerPhone:'09121234567'});};
 
 $('themeSelect').value=data.settings.theme||'light';$('themeSelect').onchange=()=>applyTheme($('themeSelect').value);applyTheme(data.settings.theme||'light');renderReceiptDetails();loadReceiptLayoutControls();renderProducts();renderCart();
 let deferredInstallPrompt=null;const installButton=$('installApp');
