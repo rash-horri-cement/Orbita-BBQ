@@ -10,16 +10,31 @@ ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
   catch(error){return{ok:false,error:error?.message||'خطا در دریافت فهرست چاپگرها.'};}
 });
-ipcMain.handle('orbita:print-receipt',async(event,printerName)=>{
-  const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};
+ipcMain.handle('orbita:print-receipt',async(event,printerName,receiptHtml)=>{
+  const parent=BrowserWindow.fromWebContents(event.sender);
+  if(!parent||parent.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};
+  let printWin;
   try{
-    const printers=physicalPrinters(await win.webContents.getPrintersAsync()),printer=printers.find(p=>p.name===printerName);
-    if(!printer)return{ok:false,error:'چاپگر انتخاب‌شده دیگر در دسترس نیست. فهرست چاپگرها را دوباره بررسی کنید.'};
-    const metrics=await win.webContents.executeJavaScript("(()=>{const r=document.querySelector('#receipt .receipt-paper');return r?{height:r.scrollHeight,width:r.scrollWidth}:null})()");
-    if(!metrics||!metrics.height)return{ok:false,error:'فیش ساخته نشده یا محتوای فیش خالی است.'};
-    const pageHeight=Math.max(100000,Math.min(1500000,Math.ceil(metrics.height*264.5833+8000)));
-    return await new Promise(resolve=>win.webContents.print({silent:true,printBackground:true,deviceName:printer.name,margins:{marginType:'none'},pageSize:{width:80000,height:pageHeight}},(success,failureReason)=>resolve(success?{ok:true,printer:printer.name}:{ok:false,error:failureReason||'ویندوز چاپ را نپذیرفت.'})));
-  }catch(error){return{ok:false,error:error?.message||'خطا در ارتباط با چاپگر.'};}
+    if(typeof receiptHtml!=='string'||!receiptHtml.trim()||receiptHtml.length>200000)return{ok:false,error:'محتوای فیش معتبر نیست.'};
+    const printers=physicalPrinters(await parent.webContents.getPrintersAsync());
+    const printer=printers.find(p=>p.name===printerName);
+    if(!printer)return{ok:false,error:'چاپگر انتخاب‌شده در ویندوز پیدا نشد. نام چاپگر را دوباره انتخاب کنید.'};
+    const html='<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+
+      '*{box-sizing:border-box}html,body{margin:0;padding:0;width:80mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif}body{direction:rtl}.receipt-paper{display:block;width:78mm;margin:0 auto;padding:3mm 2mm;background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif;font-size:11px;direction:rtl}.r-center{text-align:center}.r-title{font-size:17px;font-weight:bold;margin:0 0 5px}.r-sub{font-size:12px;margin-bottom:8px}.r-line{display:flex;justify-content:space-between;align-items:flex-start;gap:5px;margin:5px 0;line-height:1.55}.r-item{display:flex;justify-content:space-between;gap:4px;padding:5px 0;border-bottom:1px dashed #888;line-height:1.5}.r-item-name{flex:1;overflow-wrap:anywhere}.r-item-price{white-space:nowrap;text-align:left}.r-head{font-weight:bold;border-bottom:1px solid #222;padding-bottom:5px}.r-rule{border-top:1px dashed #222;margin:7px 0;height:0}.r-total{font-size:13px;font-weight:bold;border-top:1px solid #222;padding-top:7px}.r-note{margin:7px 0;line-height:1.6;overflow-wrap:anywhere}.r-thanks{font-weight:bold;margin:10px 0 7px}@page{size:80mm auto;margin:0}</style></head><body>'+receiptHtml+'</body></html>';
+    printWin=new BrowserWindow({show:false,width:420,height:900,backgroundColor:'#ffffff',autoHideMenuBar:true,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}});
+    await printWin.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));
+    const metrics=await printWin.webContents.executeJavaScript("(()=>{const r=document.querySelector('.receipt-paper');return r?{height:r.scrollHeight,text:r.innerText.trim()}:null})()");
+    if(!metrics||!metrics.height||!metrics.text)return{ok:false,error:'فیش برای چاپ خالی است.'};
+    const pageHeight=Math.max(100000,Math.min(1500000,Math.ceil(metrics.height*264.5833+12000)));
+    const doPrint=options=>new Promise(resolve=>printWin.webContents.print(options,(success,failureReason)=>resolve({success,failureReason})));
+    let result=await doPrint({silent:true,printBackground:true,deviceName:printer.name,margins:{marginType:'none'},pageSize:{width:80000,height:pageHeight}});
+    if(!result.success){
+      result=await doPrint({silent:true,printBackground:true,deviceName:printer.name,margins:{marginType:'none'},usePrinterDefaultPageSize:true});
+    }
+    if(!result.success)return{ok:false,error:result.failureReason||'ویندوز دستور چاپ را نپذیرفت. تنظیم اندازه کاغذ چاپگر را بررسی کنید.'};
+    return{ok:true,printer:printer.name};
+  }catch(error){return{ok:false,error:error?.message||'خطا در ساخت پنجره چاپ یا ارتباط با چاپگر.'};}
+  finally{if(printWin&&!printWin.isDestroyed())printWin.close();}
 });
 app.whenReady().then(()=>{createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
