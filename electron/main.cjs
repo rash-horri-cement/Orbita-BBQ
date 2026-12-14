@@ -29,7 +29,23 @@ ipcMain.handle('orbita:print-receipt', async (event) => {
   try {
     const printers = await win.webContents.getPrintersAsync();
     if (!printers.length) return { ok: false, error: 'هیچ چاپگری در ویندوز شناسایی نشده است.' };
-    const printer = printers.find(item => item.isDefault) || printers[0];
+
+    // Never silently send receipts to virtual PDF/XPS printers.
+    const virtualPrinter = /pdf|xps|onenote|fax|document writer|print to file/i;
+    const physicalPrinters = printers.filter(item => !virtualPrinter.test(item.name || ''));
+    if (!physicalPrinters.length) {
+      return { ok: false, error: 'چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید؛ برنامه چاپ PDF را به‌عنوان فیش قبول نمی‌کند.' };
+    }
+
+    // Prefer the known thermal printer; otherwise use the Windows default physical printer.
+    const thermal = physicalPrinters.find(item => /atom|z80|pos|thermal|receipt|80mm/i.test(item.name || ''));
+    const printer = thermal || physicalPrinters.find(item => item.isDefault) || physicalPrinters[0];
+
+    // Match paper length to the generated receipt image instead of forcing a short fixed page.
+    const imageHeight = await win.webContents.executeJavaScript(
+      "(() => { const img = document.querySelector('#receipt img'); return img && img.naturalWidth ? img.naturalHeight * 78000 / img.naturalWidth : 250000; })()"
+    );
+    const pageHeight = Math.max(100000, Math.min(1000000, Math.ceil(Number(imageHeight) || 250000)));
 
     return await new Promise(resolve => {
       win.webContents.print({
@@ -37,7 +53,7 @@ ipcMain.handle('orbita:print-receipt', async (event) => {
         printBackground: true,
         deviceName: printer.name,
         margins: { marginType: 'none' },
-        pageSize: { width: 80000, height: 250000 }
+        pageSize: { width: 80000, height: pageHeight }
       }, (success, failureReason) => {
         if (success) resolve({ ok: true, printer: printer.name });
         else resolve({ ok: false, error: failureReason || 'ویندوز چاپ را نپذیرفت.' });
