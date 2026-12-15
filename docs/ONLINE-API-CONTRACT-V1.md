@@ -37,6 +37,7 @@ Request:
 Allowed event types in v1:
 - `order.upsert`: complete order snapshot, preserving historical item names, quantities, prices, discounts, VAT, payment split, customer linkage and cancellation state.
 - `order.delete`: tombstone containing only the order ID. The server retains an audit record; deletion must not silently erase the financial audit trail.
+- `inventory.snapshot`: sanitized current stock list containing item ID, name, unit, stock and minimum stock. Cost/pricing data and customer details are not included.
 
 Response:
 ```json
@@ -78,4 +79,4 @@ No POST, PUT, PATCH or DELETE business-data endpoint is available to the owner m
 ## Current implementation boundary
 A first private Node.js/PostgreSQL API scaffold now exists under `server/` on `online-development`. It includes liveness/readiness routes, hashed bearer-token authentication for a provisioned device and owner, per-event transactional persistence, idempotency conflict detection, an audit log, and a read-only owner sales summary. The owner inventory route explicitly reports unavailable until inventory snapshots are added to the device outbox. The service is not deployed, credentials are not provisioned, and it must remain bound to localhost behind HTTPS when deployed.
 
-The Windows app now has a durable SQLite outbox for order create/update/delete changes, a one-time explicit method to queue historical orders when the owner starts cloud pairing, and local IPC to read/acknowledge events. Historical orders are not queued automatically merely by installing the development build. No network sync worker or deployed API exists yet. The next implementation step is the Node.js API and PostgreSQL service, followed by a retrying sync worker. Until then, queued events remain local and the POS continues to work offline.
+The Windows app now has a durable SQLite outbox for order create/update/delete changes and sanitized inventory snapshots. A one-time explicit method queues historical orders and the current inventory when cloud pairing is initiated; historical data is not uploaded merely by installing the development build. A retrying transport now sends queued events in batches, acknowledges only accepted/duplicate events, preserves rejected events for diagnosis, and backs off on network failures. Device credentials are stored encrypted with the operating-system secure storage facility; plaintext fallback is intentionally disabled. Cloud sync remains dormant until a valid HTTPS endpoint and device credential are configured. The POS continues to use local SQLite and remains usable offline.
