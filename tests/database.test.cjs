@@ -25,7 +25,7 @@ function withStore(run) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orbita-db-test-'));
   const file = path.join(dir, 'pos.sqlite');
   try { run(file); }
-  finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 }
 
 test('imports existing localStorage snapshot and preserves the full JSON document', () => withStore(file => {
@@ -112,13 +112,14 @@ test('records an order deletion as a durable tombstone event', () => withStore(f
 test('queues historical orders once when initial cloud pairing is explicitly started', () => withStore(file => {
   const store = createLocalStore(file);
   store.load(fixture({ orders: [{ id: 11, total: 100 }, { id: 12, total: 200 }] }));
-  assert.equal(store.getPendingSyncEvents().events.length, 0);
-  assert.equal(store.queueInitialSync(), 3);
-  assert.equal(store.queueInitialSync(), 0);
-  const pending = store.getPendingSyncEvents().events;
-  assert.deepEqual(pending.filter(event => event.eventType === 'order.upsert').map(event => event.aggregateId).sort(), ['11', '12']);
-  assert.equal(pending.filter(event => event.eventType === 'inventory.snapshot').length, 1);
-  store.close();
+  try {
+    assert.equal(store.getPendingSyncEvents().events.length, 0);
+    assert.equal(store.queueInitialSync(), 3);
+    assert.equal(store.queueInitialSync(), 0);
+    const pending = store.getPendingSyncEvents().events;
+    assert.deepEqual(pending.filter(event => event.eventType === 'order.upsert').map(event => event.aggregateId).sort(), ['11', '12']);
+    assert.equal(pending.filter(event => event.eventType === 'inventory.snapshot').length, 1);
+  } finally { store.close(); }
 }));
 
 test('queues a sanitized inventory snapshot when stock changes', () => withStore(file => {
