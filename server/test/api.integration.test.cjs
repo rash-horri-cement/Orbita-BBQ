@@ -157,6 +157,11 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [expenseEvent] }) });
     assert.deepEqual(await response.json(), { accepted: [expenseEventId], duplicates: [], rejected: [] });
 
+    response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { headers: ownerHeaders });
+    const finalSummary = await response.json();
+    assert.equal(finalSummary.expense_total, '40000');
+    assert.equal(finalSummary.net_total, '210000');
+
     await pool.query('UPDATE devices SET revoked_at=now() WHERE device_id=$1', [deviceId]);
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [{ ...event, eventId: crypto.randomUUID() }] }) });
     assert.equal(response.status, 401, 'revoked device credentials must stop working');
