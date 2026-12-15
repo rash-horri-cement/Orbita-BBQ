@@ -29,6 +29,12 @@ function createLocalStore(filePath) {
       stock: Number(item.stock) || 0, min: Number(item.min) || 0
     }))
   });
+  const expenseSnapshot = state => ({
+    items: (Array.isArray(state.expenses) ? state.expenses : []).map(item => ({
+      id: String(item.id), createdAt: String(item.createdAt || ''),
+      amount: Number(item.amount) || 0
+    }))
+  });
   const orderSnapshot = order => {
     const allowed = ['id','createdAt','orderType','subtotal','manualDiscount','manualDiscountPercent',
       'memberDiscount','pointsDiscount','pointsRedeemed','pointsEarned','discount','vatEnabled',
@@ -51,6 +57,8 @@ function createLocalStore(filePath) {
     for(const [id,order] of oldMap){if(!newMap.has(id))addEvent.run(crypto.randomUUID(),deviceId,'order.delete','order',id,JSON.stringify({id:order.id}),now);}
     const oldInventory=JSON.stringify(inventorySnapshot(before)),newInventory=JSON.stringify(inventorySnapshot(after));
     if(oldInventory!==newInventory)addEvent.run(crypto.randomUUID(),deviceId,'inventory.snapshot','inventory','current',newInventory,now);
+    const oldExpenses=JSON.stringify(expenseSnapshot(before)),newExpenses=JSON.stringify(expenseSnapshot(after));
+    if(oldExpenses!==newExpenses)addEvent.run(crypto.randomUUID(),deviceId,'expense.snapshot','expense','current',newExpenses,now);
   };
   const saveTransaction = db.transaction(raw => {
     validatePayload(raw);
@@ -72,6 +80,11 @@ function createLocalStore(filePath) {
     const snapshot = inventorySnapshot(state);
     if (snapshot.items.length) {
       addEvent.run(crypto.randomUUID(), deviceId, 'inventory.snapshot', 'inventory', 'current', JSON.stringify(snapshot), now);
+      count++;
+    }
+    const expenses = expenseSnapshot(state);
+    if (expenses.items.length) {
+      addEvent.run(crypto.randomUUID(), deviceId, 'expense.snapshot', 'expense', 'current', JSON.stringify(expenses), now);
       count++;
     }
     putMeta.run('initial_orders_queued', '1');
