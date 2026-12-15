@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('orbitaPrinter', {
   getPrinters: () => ipcRenderer.invoke('orbita:get-printers'),
-  configureCloudSync: (config) => ipcRenderer.invoke('orbita:configure-cloud-sync', config),
+  configureCloudSync: (config, ownerPassword) => ipcRenderer.invoke('orbita:configure-cloud-sync', config, ownerPassword),
   getCloudSyncStatus: () => ipcRenderer.invoke('orbita:get-cloud-sync-status'),
   syncNow: () => ipcRenderer.invoke('orbita:sync-now'),
   backupLocalData: (rawData) => ipcRenderer.sendSync('orbita:backup-local-data', rawData),
