@@ -113,7 +113,7 @@ body[data-theme="bbq"] .top{background:linear-gradient(110deg,#4b2114,#7c3218)}
 const $=id=>document.getElementById(id), KEY='orbita_bbq_v1';
 // Preserve a raw, pre-migration snapshot before startup normalization or default writes.
 const startupBackupRaw=localStorage.getItem(KEY);
-if(startupBackupRaw&&window.orbitaPrinter?.backupLocalData){window.orbitaPrinter.backupLocalData(startupBackupRaw).then(result=>{if(!result?.ok)console.error('Orbita local backup failed:',result?.error||'unknown error')}).catch(error=>console.error('Orbita local backup failed:',error));}
+if(startupBackupRaw&&window.orbitaPrinter?.backupLocalData){const result=window.orbitaPrinter.backupLocalData(startupBackupRaw);if(!result?.ok)console.error('Orbita local backup failed:',result?.error||'unknown error');}
 async function orbitaPrompt(message,defaultValue=''){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:#10202dcc;display:grid;place-items:center;padding:18px;direction:rtl';
