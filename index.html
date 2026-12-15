@@ -406,6 +406,8 @@ $('saveCloudConnection').onclick=async()=>{
   if(!queued?.ok)return alert(queued?.error||'آماده‌سازی ارسال اولیه ناموفق بود.');
   $('cloudSyncStatus').textContent='اتصال ذخیره شد؛ '+fmt(queued.queued||0)+' رویداد اولیه در صف ارسال قرار گرفت.';
  }else $('cloudSyncStatus').textContent='اتصال امن ذخیره شد؛ سفارش‌های جدید از این پس همگام می‌شوند.';
+ const syncResult=await window.orbitaPrinter.syncNow();
+ $('cloudSyncStatus').textContent=cloudSyncStatusText(syncResult);
  setTimeout(()=> $('checkCloudStatus').click(),1200);
 };
 if(!window.orbitaPrinter?.configureCloudSync){
