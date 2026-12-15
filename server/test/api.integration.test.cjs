@@ -169,6 +169,19 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
 
     response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { method: 'POST', headers: ownerHeaders });
     assert.equal(response.status, 404);
+
+    // Exercise the per-device request window only after all functional sync assertions.
+    const malformedBodyHeaders = { authorization: 'Bearer ' + otherDeviceToken, 'content-type': 'application/json' };
+    for (let i = 0; i < 120; i++) {
+      response = await fetch(base + '/v1/device/sync/events', {
+        method: 'POST', headers: malformedBodyHeaders, body: JSON.stringify({ events: [] })
+      });
+      assert.equal(response.status, 400, 'requests below the device rate limit should reach payload validation');
+    }
+    response = await fetch(base + '/v1/device/sync/events', {
+      method: 'POST', headers: malformedBodyHeaders, body: JSON.stringify({ events: [] })
+    });
+    assert.equal(response.status, 429, 'the device sync endpoint must enforce its per-device request limit');
   } finally {
     if (child && child.exitCode === null) {
       child.kill('SIGTERM');
