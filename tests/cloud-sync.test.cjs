@@ -22,6 +22,9 @@ test('only HTTPS cloud endpoints are accepted except loopback test endpoints', (
   assert.ok(normalizeConfig({ ...config, apiBaseUrl: 'http://127.0.0.1:8080' }));
   assert.equal(normalizeConfig({ ...config, apiBaseUrl: 'http://example.test' }), null);
   assert.equal(normalizeConfig({ ...config, deviceToken: 'short' }), null);
+  assert.equal(normalizeConfig({ ...config, apiBaseUrl: 'https://user:pass@example.test' }), null);
+  assert.equal(normalizeConfig({ ...config, apiBaseUrl: 'https://example.test/api' }), null);
+  assert.equal(normalizeConfig({ ...config, apiBaseUrl: 'https://example.test/?token=secret' }), null);
   assert.equal(normalizeConfig(null), null);
 });
 
