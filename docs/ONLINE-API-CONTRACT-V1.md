@@ -5,7 +5,7 @@ This contract is the implementation boundary for the online service. It does not
 ## Security and roles
 - All production traffic uses HTTPS only.
 - POS devices authenticate with a revocable device credential. The server binds the authenticated device identity; clients cannot choose another device ID.
-- Owner mobile sessions use a separate owner account and short-lived access tokens.
+- Owner mobile exchanges a separate owner login secret for a signed 30-minute access token. The long-lived secret is never accepted on business-data routes; login attempts are rate-limited.
 - Roles are enforced by the API, never only by hiding buttons in the UI.
 - Owner mobile is read-only: only the GET endpoints below are available to that role.
 - Cashier credentials cannot access owner endpoints or change menu, prices, receipt settings, users, or device configuration.
@@ -60,6 +60,9 @@ Rules:
 
 ## Owner mobile — read only
 
+### POST /v1/owner/session
+Exchanges the owner login token for a short-lived bearer session. The response includes an access token and a 30-minute expiry.
+
 ### GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
 Returns aggregate sales totals, receipt counts, cancelled receipt counts and payment-method totals for the requested period.
 
@@ -77,6 +80,6 @@ No POST, PUT, PATCH or DELETE business-data endpoint is available to the owner m
 - Audit records cover login, device revocation, event acceptance/rejection and privileged actions.
 
 ## Current implementation boundary
-A first private Node.js/PostgreSQL API scaffold now exists under `server/` on `online-development`. It includes liveness/readiness routes, hashed bearer-token authentication for a provisioned device and owner, per-event transactional persistence, idempotency conflict detection, an audit log, and a read-only owner sales summary. The owner inventory route explicitly reports unavailable until inventory snapshots are added to the device outbox. The service is not deployed, credentials are not provisioned, and it must remain bound to localhost behind HTTPS when deployed.
+A first private Node.js/PostgreSQL API scaffold now exists under `server/` on `online-development`. It includes liveness/readiness routes, hashed bearer-token authentication for a provisioned device and owner, per-event transactional persistence, idempotency conflict detection, an audit log, and a read-only owner sales summary. The owner inventory route returns the latest sanitized inventory snapshot once available. Owner session login uses a signed expiring token. The service is not deployed, credentials are not provisioned, and it must remain bound to localhost behind HTTPS when deployed.
 
 The Windows app now has a durable SQLite outbox for order create/update/delete changes and sanitized inventory snapshots. A one-time explicit method queues historical orders and the current inventory when cloud pairing is initiated; historical data is not uploaded merely by installing the development build. A retrying transport now sends queued events in batches, acknowledges only accepted/duplicate events, preserves rejected events for diagnosis, and backs off on network failures. Device credentials are stored encrypted with the operating-system secure storage facility; plaintext fallback is intentionally disabled. Cloud sync remains dormant until a valid HTTPS endpoint and device credential are configured. The POS continues to use local SQLite and remains usable offline.
