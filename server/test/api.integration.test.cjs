@@ -102,10 +102,6 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers: otherHeaders, body: JSON.stringify({ events: [takeover] }) });
     assert.equal((await response.json()).rejected.length, 1, 'a second device must not take ownership of an existing order');
 
-    await pool.query('UPDATE devices SET revoked_at=now() WHERE device_id=$1', [deviceId]);
-    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [{ ...event, eventId: crypto.randomUUID() }] }) });
-    assert.equal(response.status, 401, 'revoked device credentials must stop working');
-
     response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { headers: { authorization: 'Bearer ' + ownerToken } });
     assert.equal(response.status, 401, 'the long-lived owner secret must not be accepted as an API session');
 
@@ -148,6 +144,10 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(inventory.available, true);
     assert.equal(inventory.items[0].stock, 12);
     assert.equal(inventory.items[0].min, 3);
+
+    await pool.query('UPDATE devices SET revoked_at=now() WHERE device_id=$1', [deviceId]);
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [{ ...event, eventId: crypto.randomUUID() }] }) });
+    assert.equal(response.status, 401, 'revoked device credentials must stop working');
 
     response = await fetch(base + '/v1/owner/summary?from=bad&to=2026-12-31', { headers: ownerHeaders });
     assert.equal(response.status, 400);
