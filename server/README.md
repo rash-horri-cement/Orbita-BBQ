@@ -31,16 +31,16 @@ The raw token is shown once. Store it in a password manager and provide it to th
 - `GET /health/ready`: database connectivity.
 - `POST /v1/device/sync/events`: authenticated device; max 50 events; idempotency by UUID; partial acceptance.
 - `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary.
-- `GET /v1/owner/inventory`: currently reports unavailable until inventory snapshot sync is added.
+- `GET /v1/owner/inventory`: returns the latest sanitized stock snapshot after the POS has synchronized it.
 
 Owner access is read-only at the HTTP method and route layer. There are no owner write routes.
 
 ## Current limitations before production
 
-- The Windows client has not yet been connected to this API; its SQLite outbox remains local.
-- The owner summary currently expects order fields `total`, `cancelled`, and one of `date`, `createdAt`, or `timestamp`. Confirm actual historical order field names and add migration/normalization tests before relying on financial reports.
-- Inventory sync is not implemented yet.
-- Device provisioning and owner token issuance are operator-managed placeholders; replace with a dedicated enrollment/login flow before production.
+- The Electron main process now has an HTTPS-only retrying sync transport and OS-encrypted credential storage hooks. A user-facing owner pairing screen and real server provisioning workflow are not yet finished.
+- The owner summary uses `createdAt`, `total`, `cancelled`, `cashAmount`, `cardAmount` and `payment` from the real POS order model. Historical data must still pass the import and report reconciliation checks before production.
+- Inventory snapshot events are implemented and sanitized; cost fields and customer personal data are excluded from cloud payloads.
+- Device provisioning and owner token issuance are operator-managed scripts. A dedicated owner login/session and read-only mobile UI remain outstanding.
 - Put the service behind HTTPS reverse proxy; bind the app to localhost on a VPS. Never open port 8080 publicly.
 - Add rate limiting, credential rotation/revocation tooling, encrypted off-host backups and restore drills before real data.
 - Run automated API integration tests against a disposable PostgreSQL instance before deployment.
