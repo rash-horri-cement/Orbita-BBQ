@@ -94,10 +94,15 @@ async function saveEvent(client, deviceId, e) {
   );
   if (old.rowCount) {
     const row = old.rows[0];
-    const same = row.device_id === deviceId && row.event_type === e.eventType &&
-      row.aggregate_type === e.aggregateType && row.aggregate_id === e.aggregateId &&
-      canonicalJson(row.payload) === canonicalJson(e.payload);
-    return same ? 'duplicate' : 'conflict';
+    const checks = {
+      device: row.device_id === deviceId,
+      eventType: row.event_type === e.eventType,
+      aggregateType: row.aggregate_type === e.aggregateType,
+      aggregateId: row.aggregate_id === e.aggregateId,
+      payload: canonicalJson(row.payload) === canonicalJson(e.payload)
+    };
+    if (!Object.values(checks).every(Boolean)) console.error('Idempotency metadata mismatch:', checks);
+    return Object.values(checks).every(Boolean) ? 'duplicate' : 'conflict';
   }
 
   await client.query(
