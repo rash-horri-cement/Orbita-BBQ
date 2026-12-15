@@ -231,7 +231,11 @@ async function handle(req, res) {
   }
 
   if (req.method === 'POST' && url.pathname === '/v1/owner/session') {
-    const ip = req.socket.remoteAddress || 'unknown';
+    const peerIp = req.socket.remoteAddress || 'unknown';
+    const isLoopbackProxy = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peerIp);
+    const forwardedIp = req.headers['x-real-ip'];
+    const ip = isLoopbackProxy && typeof forwardedIp === 'string' && forwardedIp.length <= 64
+      ? forwardedIp : peerIp;
     const now = Date.now();
     const attempts = ownerLoginAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
     if (attempts.resetAt <= now) { attempts.count = 0; attempts.resetAt = now + 15 * 60 * 1000; }
