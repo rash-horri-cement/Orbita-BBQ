@@ -42,7 +42,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     child = spawn(process.execPath, ['src/server.cjs'], {
       cwd: path.join(__dirname, '..'),
       env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: databaseUrl, OWNER_TOKEN_SHA256: digest(ownerToken) },
-      stdio: 'ignore'
+      stdio: 'inherit'
     });
     const base = 'http://127.0.0.1:' + port;
     let ready = false;
