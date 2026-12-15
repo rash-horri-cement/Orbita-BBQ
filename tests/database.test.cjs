@@ -107,3 +107,15 @@ test('records an order deletion as a durable tombstone event', () => withStore(f
   assert.deepEqual(JSON.parse(pending[0].payload), { id: 777 });
   store.close();
 }));
+
+
+test('queues historical orders once when initial cloud pairing is explicitly started', () => withStore(file => {
+  const store = createLocalStore(file);
+  store.load(fixture({ orders: [{ id: 11, total: 100 }, { id: 12, total: 200 }] }));
+  assert.equal(store.getPendingSyncEvents().events.length, 0);
+  assert.equal(store.queueInitialSync(), 2);
+  assert.equal(store.queueInitialSync(), 0);
+  const pending = store.getPendingSyncEvents().events;
+  assert.deepEqual(pending.map(event => event.aggregateId).sort(), ['11', '12']);
+  store.close();
+}));
