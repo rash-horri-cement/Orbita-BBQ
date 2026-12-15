@@ -2,7 +2,11 @@
 let ownerSession = null;
 const $ = id => document.getElementById(id);
 const fmt = value => Number(value || 0).toLocaleString('fa-IR', { maximumFractionDigits: 0 });
-const localDate = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+function businessDate(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const part = type => parts.find(item => item.type === type)?.value || '';
+  return part('year') + '-' + part('month') + '-' + part('day');
+}
 function setMessage(id, text, kind='') { const el=$(id); el.textContent=text; el.className='message'+(kind?' '+kind:''); }
 function showLogin() { ownerSession=null; $('dashboardView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('ownerToken').value=''; }
 function showDashboard() { $('loginView').classList.add('hidden'); $('dashboardView').classList.remove('hidden'); }
@@ -26,7 +30,7 @@ $('loginForm').addEventListener('submit',async event=>{
     ownerSession=result.accessToken;
     $('ownerToken').value='';
     showDashboard();
-    const now=new Date();$('toDate').value=localDate(now);$('fromDate').value=localDate(new Date(now.getFullYear(),now.getMonth(),1));
+    const now=new Date(),today=businessDate(now);$('toDate').value=today;$('fromDate').value=today.slice(0,7)+'-01';
     await refreshDashboard();
     setMessage('dashboardMessage','ورود موفق؛ دسترسی شما فقط‌خواندنی است.','success');
   }catch(error){ownerSession=null;$('ownerToken').value='';setMessage('loginMessage',error.message,'error');}
