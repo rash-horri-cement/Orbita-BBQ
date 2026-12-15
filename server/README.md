@@ -34,7 +34,7 @@ The raw token is shown once. Store it in a password manager and provide it to th
 - `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary; requires the short-lived session.
 - `GET /v1/owner/inventory`: returns the latest sanitized stock snapshot after the POS has synchronized it.
 
-Owner access is read-only at the HTTP method and route layer. There are no owner write routes. The long-lived owner secret is never accepted directly by business-data endpoints; only signed, expiring owner sessions are accepted.
+Owner access is read-only at the HTTP method and route layer. There are no owner write routes. The long-lived owner secret is never accepted directly by business-data endpoints; only signed, expiring owner sessions are accepted. The installable, responsive owner PWA is in `owner/`; serve it at `/owner/` on the same HTTPS origin as the API. Its session token stays in memory and is not written to browser storage.
 
 ## Current limitations before production
 
