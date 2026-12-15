@@ -35,7 +35,7 @@ Request:
 ```
 
 Allowed event types in v1:
-- `order.upsert`: complete order snapshot, preserving historical item names, quantities, prices, discounts, VAT, payment split, customer linkage and cancellation state.
+- `order.upsert`: minimized order snapshot, preserving historical item names, quantities, prices, discounts, VAT, payment split and cancellation state. Customer names, phone numbers, member codes, customer IDs and free-text notes remain local and are excluded from cloud payloads.
 - `order.delete`: tombstone containing only the order ID. The server retains an audit record; deletion must not silently erase the financial audit trail.
 - `inventory.snapshot`: sanitized current stock list containing item ID, name, unit, stock and minimum stock. Cost/pricing data and customer details are not included.
 
