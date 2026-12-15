@@ -108,5 +108,12 @@ jobs:
           node-version: 22
       - name: Install API dependencies
         run: npm install --prefix server
+      - name: Validate server and provisioning scripts
+        run: |
+          node --check server/src/server.cjs
+          node --check server/scripts/provision-device.cjs
+          node --check server/scripts/generate-owner-token.cjs
+          node --check owner/owner.js
+          node --check owner/sw.js
       - name: Run PostgreSQL API integration tests
         run: npm test --prefix server
