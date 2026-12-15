@@ -25,7 +25,7 @@ function withStore(run) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orbita-db-test-'));
   const file = path.join(dir, 'pos.sqlite');
   const stores = [];
-  const openStore = () => { const store = openStore(); stores.push(store); return store; };
+  const openStore = () => { const store = createLocalStore(file); stores.push(store); return store; };
   try { run(file, openStore); }
   finally {
     for (const store of stores) { try { store.close(); } catch {} }
@@ -35,7 +35,7 @@ function withStore(run) {
 
 test('imports existing localStorage snapshot and preserves the full JSON document', () => withStore((file, openStore) => {
   const original = fixture();
-  const store = createLocalStore(file);
+  const store = openStore();
   assert.equal(store.load(original), original);
   store.close();
   const reopened = openStore();
@@ -43,20 +43,20 @@ test('imports existing localStorage snapshot and preserves the full JSON documen
   reopened.close();
 }));
 
-test('reconciles a newer browser-storage mirror over an older SQLite snapshot', () => withStore(file => {
-  const store = createLocalStore(file);
+test('reconciles a newer browser-storage mirror over an older SQLite snapshot', () => withStore((file, openStore) => {
+  const store = openStore();
   const oldData = fixture();
   const newData = fixture({ next: 44, orders: [{ id: 43, total: 220000 }] });
   store.load(oldData);
   assert.equal(store.load(newData), newData);
   store.close();
-  const reopened = createLocalStore(file);
+  const reopened = openStore();
   assert.equal(reopened.load(null), newData);
   reopened.close();
 }));
 
-test('rejects invalid writes without replacing the last valid state', () => withStore(file => {
-  const store = createLocalStore(file);
+test('rejects invalid writes without replacing the last valid state', () => withStore((file, openStore) => {
+  const store = openStore();
   const valid = fixture();
   store.load(valid);
   assert.throws(() => store.save(JSON.stringify({ menu: [], orders: [], expenses: [] })));
@@ -64,12 +64,12 @@ test('rejects invalid writes without replacing the last valid state', () => with
   store.close();
 }));
 
-test('retains user receipt, kitchen, customer, inventory and unknown fields', () => withStore(file => {
+test('retains user receipt, kitchen, customer, inventory and unknown fields', () => withStore((file, openStore) => {
   const source = fixture({ settings: { receiptLayout: { paperWidth: 80, cutSpace: 55, align: 'right' }, kitchenReceiptLayout: { paperWidth: 80, showFooter: true }, customSetting: 'keep' } });
-  const store = createLocalStore(file);
+  const store = openStore();
   assert.equal(store.load(source), source);
   store.close();
-  const reopened = createLocalStore(file);
+  const reopened = openStore();
   const restored = JSON.parse(reopened.load(null));
   assert.equal(restored.settings.receiptLayout.cutSpace, 55);
   assert.equal(restored.settings.kitchenReceiptLayout.showFooter, true);
@@ -80,8 +80,8 @@ test('retains user receipt, kitchen, customer, inventory and unknown fields', ()
 }));
 
 
-test('queues changed orders once and keeps them pending until acknowledged', () => withStore(file => {
-  const store = createLocalStore(file);
+test('queues changed orders once and keeps them pending until acknowledged', () => withStore((file, openStore) => {
+  const store = openStore();
   const initial = fixture({ orders: [] });
   store.load(initial);
   const order = { id: 501, createdAt: '2026-12-15T10:00:00.000Z', total: 240000, items: [{ name: 'کوبیده', qty: 2, price: 120000 }] };
@@ -100,8 +100,8 @@ test('queues changed orders once and keeps them pending until acknowledged', () 
   store.close();
 }));
 
-test('records an order deletion as a durable tombstone event', () => withStore(file => {
-  const store = createLocalStore(file);
+test('records an order deletion as a durable tombstone event', () => withStore((file, openStore) => {
+  const store = openStore();
   const order = { id: 777, total: 1000 };
   store.load(fixture({ orders: [order] }));
   store.save(fixture({ orders: [] }));
@@ -114,8 +114,8 @@ test('records an order deletion as a durable tombstone event', () => withStore(f
 }));
 
 
-test('queues historical orders once when initial cloud pairing is explicitly started', () => withStore(file => {
-  const store = createLocalStore(file);
+test('queues historical orders once when initial cloud pairing is explicitly started', () => withStore((file, openStore) => {
+  const store = openStore();
   store.load(fixture({ orders: [{ id: 11, total: 100 }, { id: 12, total: 200 }] }));
   try {
     assert.equal(store.getPendingSyncEvents().events.length, 0);
@@ -127,8 +127,8 @@ test('queues historical orders once when initial cloud pairing is explicitly sta
   } finally { store.close(); }
 }));
 
-test('queues a sanitized inventory snapshot when stock changes', () => withStore(file => {
-  const store = createLocalStore(file);
+test('queues a sanitized inventory snapshot when stock changes', () => withStore((file, openStore) => {
+  const store = openStore();
   const initial = fixture({ orders: [], inventory: [{ id: 'I1', name: 'گوشت', unit: 'کیلو', stock: 10, min: 2, cost: 900000 }] });
   store.load(initial);
   const changed = fixture({ orders: [], inventory: [{ id: 'I1', name: 'گوشت', unit: 'کیلو', stock: 8, min: 2, cost: 900000 }] });
@@ -140,8 +140,8 @@ test('queues a sanitized inventory snapshot when stock changes', () => withStore
   store.close();
 }));
 
-test('cloud order snapshots omit customer identity and free-text notes', () => withStore(file => {
-  const store = createLocalStore(file);
+test('cloud order snapshots omit customer identity and free-text notes', () => withStore((file, openStore) => {
+  const store = openStore();
   store.load(fixture({ orders: [] }));
   const privateOrder = {
     id: 880, createdAt: '2026-12-15T11:00:00.000Z', total: 50000,
