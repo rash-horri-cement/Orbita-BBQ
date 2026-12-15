@@ -101,7 +101,6 @@ async function saveEvent(client, deviceId, e) {
       aggregateId: row.aggregate_id === e.aggregateId,
       payload: canonicalJson(row.payload) === canonicalJson(e.payload)
     };
-    if (!Object.values(checks).every(Boolean)) console.error('Idempotency metadata mismatch:', checks);
     return Object.values(checks).every(Boolean) ? 'duplicate' : 'conflict';
   }
 
