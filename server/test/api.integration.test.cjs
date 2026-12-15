@@ -34,6 +34,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM audit_log');
     await pool.query('DELETE FROM orders');
     await pool.query('DELETE FROM sync_events');
+    await pool.query('DELETE FROM inventory_snapshots');
     await pool.query('DELETE FROM devices');
     await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [deviceId, digest(deviceToken), 'CI test device']);
     await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [otherDeviceId, digest(otherDeviceToken), 'CI second device']);
@@ -113,9 +114,21 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(summary.cash_total, '50000');
     assert.equal(summary.card_total, '200000');
 
+    const inventoryEventId = crypto.randomUUID();
+    const inventoryEvent = {
+      eventId: inventoryEventId, deviceId, eventType: 'inventory.snapshot',
+      aggregateType: 'inventory', aggregateId: 'current', createdAt: new Date().toISOString(),
+      payload: { items: [{ id: 'I-1', name: 'گوشت', unit: 'کیلو', stock: 12, min: 3 }] }
+    };
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [inventoryEvent] }) });
+    assert.deepEqual(await response.json(), { accepted: [inventoryEventId], duplicates: [], rejected: [] });
+
     response = await fetch(base + '/v1/owner/inventory', { headers: { authorization: 'Bearer ' + ownerToken } });
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).available, false);
+    const inventory = await response.json();
+    assert.equal(inventory.available, true);
+    assert.equal(inventory.items[0].stock, 12);
+    assert.equal(inventory.items[0].min, 3);
 
     response = await fetch(base + '/v1/owner/summary?from=bad&to=2026-12-31', { headers: { authorization: 'Bearer ' + ownerToken } });
     assert.equal(response.status, 400);
@@ -133,6 +146,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM audit_log').catch(() => {});
     await pool.query('DELETE FROM orders').catch(() => {});
     await pool.query('DELETE FROM sync_events').catch(() => {});
+    await pool.query('DELETE FROM inventory_snapshots').catch(() => {});
     await pool.query('DELETE FROM devices WHERE device_id IN ($1,$2)', [deviceId, otherDeviceId]).catch(() => {});
     await pool.end().catch(() => {});
   }
