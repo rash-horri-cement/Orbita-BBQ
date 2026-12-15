@@ -38,11 +38,14 @@ jobs:
         run: npm run test:db
       - name: Test offline-first sync transport
         run: npm run test:sync
+      - name: Test owner credential security
+        run: npm run test:security
       - name: Validate online API and owner panel syntax
         run: |
           node --check server/src/server.cjs
           node --check owner/owner.js
           node --check owner/sw.js
+          node --check electron/security.cjs
       - name: Prepare app assets
         run: npm run prepare:web
       - name: Create Android project
