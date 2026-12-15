@@ -1,0 +1,28 @@
+[Unit]
+Description=Orbita BBQ private API
+After=network.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=orbita
+Group=orbita
+WorkingDirectory=/opt/orbita-bbq/server
+EnvironmentFile=/etc/orbita-bbq/api.env
+ExecStart=/usr/bin/node /opt/orbita-bbq/server/src/server.cjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
