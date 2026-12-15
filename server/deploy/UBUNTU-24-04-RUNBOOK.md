@@ -49,7 +49,7 @@ Do not deploy from a moving development branch. Before first production deployme
 
 ## HTTPS reverse proxy
 
-Nginx should serve the static `owner/` folder from `/var/www/orbita-web/owner/` at `/owner/`, and proxy the public API paths to 127.0.0.1:8080. Keep the owner static page and API on the same HTTPS origin so browser requests do not need CORS. A typical location layout is:
+Copy the repository's `owner/` folder to `/var/www/orbita-web/owner/`. Nginx should serve that static owner PWA at `/owner/`, and proxy the public API paths to 127.0.0.1:8080. Keep the owner static page and API on the same HTTPS origin so browser requests do not need CORS. A typical location layout is:
 
 ```nginx
 root /var/www/orbita-web;
