@@ -121,6 +121,15 @@ function validEvent(e, deviceId) {
     }
     return null;
   }
+  if (e.aggregateType === 'expense' && e.eventType === 'expense.snapshot') {
+    if (e.aggregateId !== 'current' || !Array.isArray(e.payload.items) || e.payload.items.length > 10000) return 'گزارش هزینه معتبر نیست.';
+    for (const item of e.payload.items) {
+      if (!item || typeof item !== 'object' || !String(item.id || '') ||
+          !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0 ||
+          (item.createdAt && Number.isNaN(Date.parse(item.createdAt)))) return 'یکی از اقلام هزینه معتبر نیست.';
+    }
+    return null;
+  }
   return 'نوع رویداد پشتیبانی نمی‌شود.';
 }
 async function saveEvent(client, deviceId, e) {
@@ -155,6 +164,11 @@ async function saveEvent(client, deviceId, e) {
   if (e.eventType === 'inventory.snapshot') {
     await client.query(
       'INSERT INTO inventory_snapshots(snapshot_id,device_id,payload) VALUES($1,$2,$3::jsonb)',
+      [e.eventId, deviceId, payloadText]
+    );
+  } else if (e.eventType === 'expense.snapshot') {
+    await client.query(
+      'INSERT INTO expense_snapshots(snapshot_id,device_id,payload) VALUES($1,$2,$3::jsonb)',
       [e.eventId, deviceId, payloadText]
     );
   } else if (e.eventType === 'order.upsert') {
@@ -280,7 +294,23 @@ async function handle(req, res) {
            END`,
           [from, to]
         );
-        return json(res, 200, result.rows[0]);
+        const expenseResult = await pool.query(
+          `SELECT COALESCE(SUM((item->>'amount')::numeric),0)::text AS expense_total
+           FROM (SELECT payload FROM expense_snapshots ORDER BY received_at DESC LIMIT 1) latest
+           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(latest.payload->'items','[]'::jsonb)) item
+           WHERE CASE
+             WHEN pg_input_is_valid(item->>'createdAt', 'timestamp with time zone')
+             THEN (item->>'createdAt')::timestamptz >= $1::date
+               AND (item->>'createdAt')::timestamptz < ($2::date + interval '1 day')
+             ELSE false
+           END`,
+          [from, to]
+        );
+        const totals = await pool.query(
+          'SELECT ($1::numeric - $2::numeric)::text AS net_total',
+          [result.rows[0].gross_total, expenseResult.rows[0].expense_total]
+        );
+        return json(res, 200, { ...result.rows[0], expense_total: expenseResult.rows[0].expense_total, net_total: totals.rows[0].net_total });
       } catch { return json(res, 503, { error: 'گزارش در حال حاضر آماده نیست.' }); }
     }
     if (url.pathname === '/v1/owner/inventory') {
