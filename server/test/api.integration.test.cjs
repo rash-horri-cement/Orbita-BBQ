@@ -40,21 +40,6 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
       env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: databaseUrl, OWNER_TOKEN_SHA256: digest(ownerToken) },
       stdio: 'ignore'
     });
-    t.after(async () => {
-      if (child && child.exitCode === null) {
-        child.kill('SIGTERM');
-        await new Promise(resolve => {
-          const timer = setTimeout(resolve, 3000);
-          child.once('exit', () => { clearTimeout(timer); resolve(); });
-        });
-      }
-      await pool.query('DELETE FROM audit_log');
-      await pool.query('DELETE FROM orders');
-      await pool.query('DELETE FROM sync_events');
-      await pool.query('DELETE FROM devices WHERE device_id=$1', [deviceId]);
-      await pool.end();
-    });
-
     const base = 'http://127.0.0.1:' + port;
     let ready = false;
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -122,7 +107,17 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { method: 'POST', headers: { authorization: 'Bearer ' + ownerToken } });
     assert.equal(response.status, 404);
   } finally {
-    if (child && child.exitCode === null) child.kill('SIGTERM');
+    if (child && child.exitCode === null) {
+      child.kill('SIGTERM');
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, 3000);
+        child.once('exit', () => { clearTimeout(timer); resolve(); });
+      });
+    }
+    await pool.query('DELETE FROM audit_log').catch(() => {});
+    await pool.query('DELETE FROM orders').catch(() => {});
+    await pool.query('DELETE FROM sync_events').catch(() => {});
+    await pool.query('DELETE FROM devices WHERE device_id=$1', [deviceId]).catch(() => {});
     await pool.end().catch(() => {});
   }
 });
