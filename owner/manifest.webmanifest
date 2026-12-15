@@ -1,0 +1,14 @@
+{
+  "name": "Orbita BBQ - پنل مالک",
+  "short_name": "Orbita مالک",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/owner/",
+  "scope": "/owner/",
+  "display": "standalone",
+  "background_color": "#f2f5f7",
+  "theme_color": "#172b3a",
+  "icons": [
+    { "src": "../icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
