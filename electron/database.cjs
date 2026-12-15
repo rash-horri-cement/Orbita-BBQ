@@ -67,7 +67,7 @@ function createLocalStore(filePath) {
     writeState.run(raw, new Date().toISOString());
   });
   const queueInitialSync = db.transaction(() => {
-    if (getMeta.get('initial_orders_queued')?.value === '1') return 0;
+    if (getMeta.get('initial_cloud_sync_v2_queued')?.value === '1') return 0;
     const row = readState.get();
     if (!row) return 0;
     const state = validatePayload(row.payload);
@@ -87,7 +87,7 @@ function createLocalStore(filePath) {
       addEvent.run(crypto.randomUUID(), deviceId, 'expense.snapshot', 'expense', 'current', JSON.stringify(expenses), now);
       count++;
     }
-    putMeta.run('initial_orders_queued', '1');
+    putMeta.run('initial_cloud_sync_v2_queued', '1');
     return count;
   });
   const listPending=db.prepare('SELECT event_id AS eventId,device_id AS deviceId,event_type AS eventType,aggregate_type AS aggregateType,aggregate_id AS aggregateId,payload,created_at AS createdAt,attempts FROM sync_outbox WHERE delivered_at IS NULL ORDER BY rowid LIMIT ?');
