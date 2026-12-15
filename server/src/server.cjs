@@ -11,6 +11,7 @@ const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 1024 * 1024;
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before starting Orbita BBQ API.');
 if (!/^[a-f0-9]{64}$/i.test(process.env.OWNER_TOKEN_SHA256 || '')) throw new Error('OWNER_TOKEN_SHA256 must be a SHA-256 hex digest.');
+if (typeof process.env.OWNER_SESSION_SECRET !== 'string' || process.env.OWNER_SESSION_SECRET.length < 64) throw new Error('OWNER_SESSION_SECRET must contain at least 64 characters.');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 30000 });
 
 function sha256(value) {
@@ -26,6 +27,32 @@ function canonicalJson(value) {
 function safeEqualHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
+const ownerLoginAttempts = new Map();
+const OWNER_SESSION_TTL_SECONDS = 30 * 60;
+function createOwnerSession() {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: 'owner', role: 'owner', aud: 'orbita-owner', iat: now, exp: now + OWNER_SESSION_TTL_SECONDS })).toString('base64url');
+  const signingInput = header + '.' + payload;
+  const signature = crypto.createHmac('sha256', process.env.OWNER_SESSION_SECRET).update(signingInput).digest('base64url');
+  return signingInput + '.' + signature;
+}
+function verifyOwnerSession(token) {
+  if (typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  const signingInput = parts[0] + '.' + parts[1];
+  const expected = crypto.createHmac('sha256', process.env.OWNER_SESSION_SECRET).update(signingInput).digest();
+  let supplied;
+  try { supplied = Buffer.from(parts[2], 'base64url'); } catch { return false; }
+  if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return false;
+  try {
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    return header.alg === 'HS256' && claims.sub === 'owner' && claims.role === 'owner' &&
+      claims.aud === 'orbita-owner' && Number.isInteger(claims.exp) && claims.exp > Math.floor(Date.now() / 1000);
+  } catch { return false; }
 }
 function bearer(req) {
   const match = /^Bearer ([^ ]{24,512})$/.exec(req.headers.authorization || '');
@@ -202,9 +229,30 @@ async function handle(req, res) {
     return json(res, 200, { accepted, duplicates, rejected });
   }
 
+  if (req.method === 'POST' && url.pathname === '/v1/owner/session') {
+    const ip = req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const attempts = ownerLoginAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+    if (attempts.resetAt <= now) { attempts.count = 0; attempts.resetAt = now + 15 * 60 * 1000; }
+    if (attempts.count >= 5) return json(res, 429, { error: 'تعداد تلاش‌های ورود بیش از حد مجاز است؛ بعداً دوباره تلاش کنید.' });
+    let body;
+    try { body = await readJson(req); }
+    catch (error) { return json(res, error.status || 400, { error: error.message }); }
+    const token = typeof body?.ownerToken === 'string' ? body.ownerToken : '';
+    const suppliedHash = sha256(token);
+    const valid = safeEqualHex(suppliedHash, process.env.OWNER_TOKEN_SHA256);
+    if (!valid) {
+      attempts.count++;
+      ownerLoginAttempts.set(ip, attempts);
+      return json(res, 401, { error: 'رمز ورود مالک معتبر نیست.' });
+    }
+    ownerLoginAttempts.delete(ip);
+    return json(res, 200, { accessToken: createOwnerSession(), tokenType: 'Bearer', expiresIn: OWNER_SESSION_TTL_SECONDS });
+  }
+
   if (req.method === 'GET' && url.pathname.startsWith('/v1/owner/')) {
-    const token = bearer(req), expected = process.env.OWNER_TOKEN_SHA256 || '';
-    if (!token || !safeEqualHex(sha256(token), expected)) return json(res, 401, { error: 'دسترسی مالک معتبر نیست.' });
+    const token = bearer(req);
+    if (!verifyOwnerSession(token)) return json(res, 401, { error: 'نشست مالک معتبر نیست یا منقضی شده است.' });
     if (url.pathname === '/v1/owner/summary') {
       const from = url.searchParams.get('from'), to = url.searchParams.get('to');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '') || from > to) {
