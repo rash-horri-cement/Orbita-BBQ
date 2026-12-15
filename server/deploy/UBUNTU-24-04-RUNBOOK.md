@@ -34,7 +34,7 @@ Create a dedicated database and role; do not use the PostgreSQL superuser from t
 
 Install Node.js 22 LTS from the official Node.js distribution channel, then install the API dependencies from `server/package-lock.json` (when the lockfile is added) or `server/package.json`.
 
-Create a dedicated unprivileged Linux account `orbita`. Store the environment file at `/etc/orbita-bbq/api.env`, owned by root and readable only by the service account (mode 0640). It contains DATABASE_URL, OWNER_TOKEN_SHA256, HOST=127.0.0.1 and PORT=8080.
+Create a dedicated unprivileged Linux account `orbita`. Store the environment file at `/etc/orbita-bbq/api.env`, owned by root and readable only by the service account (mode 0640). It contains DATABASE_URL, OWNER_TOKEN_SHA256, OWNER_SESSION_SECRET, HOST=127.0.0.1, PORT=8080 and BUSINESS_TIMEZONE=Asia/Tehran.
 
 Run the service under systemd as the `orbita` account with:
 - WorkingDirectory=/opt/orbita-bbq/server
