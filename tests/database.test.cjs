@@ -73,3 +73,37 @@ test('retains user receipt, kitchen, customer, inventory and unknown fields', ()
   assert.equal(restored.inventoryMoves[0].after, 12);
   reopened.close();
 }));
+
+
+test('queues changed orders once and keeps them pending until acknowledged', () => withStore(file => {
+  const store = createLocalStore(file);
+  const initial = fixture({ orders: [] });
+  store.load(initial);
+  const order = { id: 501, createdAt: '2026-12-15T10:00:00.000Z', total: 240000, items: [{ name: 'کوبیده', qty: 2, price: 120000 }] };
+  const changed = fixture({ orders: [order] });
+  store.save(changed);
+  store.save(changed);
+  const pending = store.getPendingSyncEvents();
+  assert.equal(pending.events.length, 1);
+  assert.equal(pending.events[0].eventType, 'order.upsert');
+  assert.equal(pending.events[0].aggregateId, '501');
+  assert.deepEqual(JSON.parse(pending.events[0].payload), order);
+  assert.equal(store.markSyncEventFailed(pending.events[0].eventId, 'network unavailable'), true);
+  assert.equal(store.getPendingSyncEvents().events[0].attempts, 1);
+  assert.equal(store.markSyncEventDelivered(pending.events[0].eventId), true);
+  assert.equal(store.getPendingSyncEvents().events.length, 0);
+  store.close();
+}));
+
+test('records an order deletion as a durable tombstone event', () => withStore(file => {
+  const store = createLocalStore(file);
+  const order = { id: 777, total: 1000 };
+  store.load(fixture({ orders: [order] }));
+  store.save(fixture({ orders: [] }));
+  const pending = store.getPendingSyncEvents().events;
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].eventType, 'order.delete');
+  assert.equal(pending[0].aggregateId, '777');
+  assert.deepEqual(JSON.parse(pending[0].payload), { id: 777 });
+  store.close();
+}));
