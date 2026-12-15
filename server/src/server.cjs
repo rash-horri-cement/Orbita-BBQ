@@ -125,7 +125,7 @@ function validEvent(e, deviceId) {
     if (e.aggregateId !== 'current' || !Array.isArray(e.payload.items) || e.payload.items.length > 10000) return 'گزارش هزینه معتبر نیست.';
     for (const item of e.payload.items) {
       if (!item || typeof item !== 'object' || !String(item.id || '') ||
-          !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0 ||
+          !Number.isSafeInteger(Number(item.amount)) || Number(item.amount) < 0 ||
           (item.createdAt && Number.isNaN(Date.parse(item.createdAt)))) return 'یکی از اقلام هزینه معتبر نیست.';
     }
     return null;
@@ -294,23 +294,19 @@ async function handle(req, res) {
            END`,
           [from, to]
         );
-        const expenseResult = await pool.query(
-          `SELECT COALESCE(SUM((item->>'amount')::numeric),0)::text AS expense_total
-           FROM (SELECT payload FROM expense_snapshots ORDER BY received_at DESC LIMIT 1) latest
-           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(latest.payload->'items','[]'::jsonb)) item
-           WHERE CASE
-             WHEN pg_input_is_valid(item->>'createdAt', 'timestamp with time zone')
-             THEN (item->>'createdAt')::timestamptz >= $1::date
-               AND (item->>'createdAt')::timestamptz < ($2::date + interval '1 day')
-             ELSE false
-           END`,
-          [from, to]
-        );
-        const totals = await pool.query(
-          'SELECT ($1::numeric - $2::numeric)::text AS net_total',
-          [result.rows[0].gross_total, expenseResult.rows[0].expense_total]
-        );
-        return json(res, 200, { ...result.rows[0], expense_total: expenseResult.rows[0].expense_total, net_total: totals.rows[0].net_total });
+        const expenseResult = await pool.query('SELECT payload FROM expense_snapshots ORDER BY received_at DESC LIMIT 1');
+        const rangeStart = Date.parse(from + 'T00:00:00.000Z');
+        const rangeEnd = Date.parse(to + 'T00:00:00.000Z') + 86400000;
+        let expenseTotal = 0n;
+        for (const item of expenseResult.rows[0]?.payload?.items || []) {
+          const expenseDate = Date.parse(item.createdAt || '');
+          if (Number.isFinite(expenseDate) && expenseDate >= rangeStart && expenseDate < rangeEnd) {
+            expenseTotal += BigInt(item.amount);
+          }
+        }
+        const expenseTotalText = expenseTotal.toString();
+        const netTotalText = (BigInt(result.rows[0].gross_total) - expenseTotal).toString();
+        return json(res, 200, { ...result.rows[0], expense_total: expenseTotalText, net_total: netTotalText });
       } catch { return json(res, 503, { error: 'گزارش در حال حاضر آماده نیست.' }); }
     }
     if (url.pathname === '/v1/owner/inventory') {
