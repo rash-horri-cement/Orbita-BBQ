@@ -1,0 +1,13 @@
+{
+  "name": "orbita-bbq-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Orbita BBQ private synchronization API",
+  "main": "src/server.cjs",
+  "scripts": {
+    "start": "node src/server.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.1" }
+}
