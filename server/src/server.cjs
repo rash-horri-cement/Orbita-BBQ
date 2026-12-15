@@ -9,6 +9,8 @@ const { Pool } = require('pg');
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY = 1024 * 1024;
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before starting Orbita BBQ API.');
+if (!/^[a-f0-9]{64}$/i.test(process.env.OWNER_TOKEN_SHA256 || '')) throw new Error('OWNER_TOKEN_SHA256 must be a SHA-256 hex digest.');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 30000 });
 
 function sha256(value) {
@@ -66,7 +68,20 @@ function validEvent(e, deviceId) {
   if (typeof e.aggregateId !== 'string' || !e.aggregateId || e.aggregateId.length > 100) return 'شناسه داده معتبر نیست.';
   if (!e.payload || typeof e.payload !== 'object' || Array.isArray(e.payload)) return 'محتوای رویداد معتبر نیست.';
   if (e.aggregateType === 'order' && ['order.upsert', 'order.delete'].includes(e.eventType)) {
-    if (e.eventType === 'order.upsert' && String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
+    if (e.eventType === 'order.upsert') {
+      if (String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
+      if (e.payload.createdAt && Number.isNaN(Date.parse(e.payload.createdAt))) return 'تاریخ سفارش معتبر نیست.';
+      for (const field of ['subtotal','discount','vatAmount','total','cashAmount','cardAmount']) {
+        if (e.payload[field] !== undefined && (!Number.isFinite(Number(e.payload[field])) || Number(e.payload[field]) < 0)) return 'مبلغ سفارش معتبر نیست.';
+      }
+      if (e.payload.cancelled !== undefined && typeof e.payload.cancelled !== 'boolean') return 'وضعیت لغو سفارش معتبر نیست.';
+      if (e.payload.items !== undefined && (!Array.isArray(e.payload.items) || e.payload.items.length > 1000)) return 'اقلام سفارش معتبر نیستند.';
+      for (const item of e.payload.items || []) {
+        if (!item || typeof item !== 'object' || !String(item.name || '') ||
+            !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
+            !Number.isFinite(Number(item.price)) || Number(item.price) < 0) return 'یکی از اقلام سفارش معتبر نیست.';
+      }
+    }
     if (e.eventType === 'order.delete' && String(e.payload.id) !== e.aggregateId) return 'شناسه حذف سفارش معتبر نیست.';
     return null;
   }
