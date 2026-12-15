@@ -113,7 +113,10 @@ body[data-theme="bbq"] .top{background:linear-gradient(110deg,#4b2114,#7c3218)}
 const $=id=>document.getElementById(id), KEY='orbita_bbq_v1';
 // Preserve a raw, pre-migration snapshot before startup normalization or default writes.
 const startupBackupRaw=localStorage.getItem(KEY);
-if(startupBackupRaw&&window.orbitaPrinter?.backupLocalData){const result=window.orbitaPrinter.backupLocalData(startupBackupRaw);if(!result?.ok)console.error('Orbita local backup failed:',result?.error||'unknown error');}
+let startupBackupReady=!startupBackupRaw;
+if(startupBackupRaw&&window.orbitaPrinter?.backupLocalData){const result=window.orbitaPrinter.backupLocalData(startupBackupRaw);startupBackupReady=!!result?.ok;if(!startupBackupReady)console.error('Orbita local backup failed:',result?.error||'unknown error');}
+let startupDbRaw=null,localDatabaseReady=false;
+if(startupBackupReady&&window.orbitaPrinter?.loadLocalData){const result=window.orbitaPrinter.loadLocalData(startupBackupRaw);if(result?.ok){startupDbRaw=result.raw;localDatabaseReady=true;}else console.error('Orbita SQLite load failed; using browser storage:',result?.error||'unknown error');}
 async function orbitaPrompt(message,defaultValue=''){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:#10202dcc;display:grid;place-items:center;padding:18px;direction:rtl';
@@ -139,8 +142,8 @@ if(/Electron/i.test(navigator.userAgent)){const nativeAlert=window.alert.bind(wi
 const dateNow=()=>new Date().toISOString();
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 let data=load(),cart=[],category='همه',currentRole=null;data.customers=Array.isArray(data.customers)?data.customers:[];data.inventory=Array.isArray(data.inventory)?data.inventory:[];data.inventoryMoves=Array.isArray(data.inventoryMoves)?data.inventoryMoves:[];data.settings.loyalty=Object.assign({memberDiscountPercent:5,pointStep:100000,pointValue:1000},data.settings.loyalty||{});data.settings.receiptLayout=Object.assign({paperWidth:80,marginTop:2,marginBottom:2,marginLeft:2,marginRight:2,cutSpace:50,layout:"standard",align:"right",fontSize:12,titleSize:20,lineHeight:1.8,rowGap:2,tableLayout:"balanced",showCustomer:true,showPhone:true,showNote:true,showThanks:true,showRules:true,showFooter:true},data.settings.receiptLayout||{});if(!data.settings.businessName||data.settings.businessName==='Orbita BBQ')data.settings.businessName='اهواز باربیکیو';
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||{menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}catch{return {menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}}
-function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function load(){try{return JSON.parse(startupDbRaw??localStorage.getItem(KEY))||{menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}catch{return {menu:[],orders:[],expenses:[],settings:{businessName:'Orbita BBQ',currency:'تومان'},next:1}}}
+function save(){const raw=JSON.stringify(data);localStorage.setItem(KEY,raw);if(localDatabaseReady&&window.orbitaPrinter?.saveLocalData){const result=window.orbitaPrinter.saveLocalData(raw);if(!result?.ok){localDatabaseReady=false;console.error('Orbita SQLite save failed; browser storage remains active:',result?.error||'unknown error')}}}
 function applyTheme(theme){const allowed=['light','dark','blue','bbq'];const selected=allowed.includes(theme)?theme:'light';document.body.dataset.theme=selected;if($('themeSelect'))$('themeSelect').value=selected;data.settings.theme=selected;save()}
 if(!data.menu.length){data.menu=[['کباب کوبیده','کباب',180000],['جوجه کباب','کباب',220000],['چنجه','کباب',320000],['برنج','مخلفات',60000],['نوشابه','نوشیدنی',25000],['دوغ','نوشیدنی',30000]].map((a,i)=>({id:i+1,name:a[0],category:a[1],price:a[2]}));save()}
 $('today').textContent=new Date().toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});$('accessHint').textContent=data.settings.ownerPasswordHash?'نوع کاربر را انتخاب کنید. برای ورود مالک رمز لازم است.':'برای شروع، مالک باید رمز اختصاصی حداقل ۶ کاراکتری تنظیم کند.';
