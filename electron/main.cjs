@@ -3,6 +3,7 @@ const path = require('node:path');
 const fsSync = require('node:fs');
 const { createLocalStore } = require('./database.cjs');
 const { createCloudSync, normalizeConfig } = require('./cloud-sync.cjs');
+const { verifyOwnerPassword } = require('./security.cjs');
 let localStore = null;
 let cloudSync = null;
 let cloudSyncStatus = { state: 'not-configured', detail: '' };
@@ -20,8 +21,9 @@ function createWindow() {
   win.once('ready-to-show',()=>win.show());
 }
 function physicalPrinters(printers){const virtual=/pdf|xps|onenote|fax|document writer|print to file/i;return(printers||[]).filter(p=>!virtual.test(p.name||''));}
-ipcMain.handle('orbita:configure-cloud-sync', async (_event, input) => {
+ipcMain.handle('orbita:configure-cloud-sync', async (_event, input, ownerPassword) => {
   try {
+    if (!localStore || !verifyOwnerPassword(localStore.load(null), ownerPassword)) return { ok: false, error: 'رمز مالک معتبر نیست.' };
     const config = normalizeConfig(input);
     if (!config) return { ok: false, error: 'نشانی امن سرور یا کلید دستگاه معتبر نیست.' };
     if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'رمزگذاری امن سیستم‌عامل در دسترس نیست؛ کلید دستگاه ذخیره نشد.' };
