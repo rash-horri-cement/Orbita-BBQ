@@ -32,6 +32,25 @@ function safeEqualHex(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 const ownerLoginAttempts = new Map();
+const deviceSyncRequests = new Map();
+function consumeWindow(map, key, limit, windowMs, maxEntries = 10000) {
+  const now = Date.now();
+  let entry = map.get(key);
+  if (!entry || entry.resetAt <= now) entry = { count: 0, resetAt: now + windowMs };
+  if (entry.count >= limit) {
+    map.set(key, entry);
+    return false;
+  }
+  entry.count++;
+  map.set(key, entry);
+  if (map.size > maxEntries) {
+    for (const [candidate, value] of map) {
+      if (value.resetAt <= now || map.size > maxEntries) map.delete(candidate);
+      if (map.size <= maxEntries) break;
+    }
+  }
+  return true;
+}
 const OWNER_SESSION_TTL_SECONDS = 30 * 60;
 function createOwnerSession() {
   const now = Math.floor(Date.now() / 1000);
@@ -215,6 +234,10 @@ async function handle(req, res) {
     try { device = await authenticateDevice(req); }
     catch { return json(res, 503, { error: 'سرویس احراز هویت موقتاً در دسترس نیست.' }); }
     if (!device) return json(res, 401, { error: 'اعتبار دستگاه معتبر نیست.' });
+    if (!consumeWindow(deviceSyncRequests, device.device_id, 120, 60 * 1000)) {
+      res.setHeader('retry-after', '60');
+      return json(res, 429, { error: 'تعداد درخواست‌های همگام‌سازی بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.' });
+    }
     let body;
     try { body = await readJson(req); }
     catch (error) { return json(res, error.status || 400, { error: error.message }); }
@@ -254,6 +277,12 @@ async function handle(req, res) {
     const ip = isLoopbackProxy && typeof forwardedIp === 'string' && forwardedIp.length <= 64
       ? forwardedIp : peerIp;
     const now = Date.now();
+    if (ownerLoginAttempts.size > 10000) {
+      for (const [candidate, value] of ownerLoginAttempts) {
+        if (value.resetAt <= now || ownerLoginAttempts.size > 10000) ownerLoginAttempts.delete(candidate);
+        if (ownerLoginAttempts.size <= 10000) break;
+      }
+    }
     const attempts = ownerLoginAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
     if (attempts.resetAt <= now) { attempts.count = 0; attempts.resetAt = now + 15 * 60 * 1000; }
     if (attempts.count >= 5) return json(res, 429, { error: 'تعداد تلاش‌های ورود بیش از حد مجاز است؛ بعداً دوباره تلاش کنید.' });
