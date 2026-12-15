@@ -38,13 +38,14 @@ Owner access is read-only at the HTTP method and route layer. There are no owner
 
 ## Current limitations before production
 
-- The Electron main process now has an HTTPS-only retrying sync transport and OS-encrypted credential storage hooks. A user-facing owner pairing screen and real server provisioning workflow are not yet finished.
-- The owner summary uses `createdAt`, `total`, `cancelled`, `cashAmount`, `cardAmount` and `payment` from the real POS order model. Historical data must still pass the import and report reconciliation checks before production.
-- Inventory snapshot events are implemented and sanitized; cost fields and customer personal data are excluded from cloud payloads.
-- Device provisioning and owner token issuance are operator-managed scripts. A dedicated owner login/session and read-only mobile UI remain outstanding.
+- The Windows Electron POS has a cloud pairing screen. The main process independently verifies the owner password and stores the HTTPS endpoint/device token using Windows OS secure storage. Pairing still requires a deployed API and a provisioned device token.
+- The owner PWA and server-enforced read-only owner endpoints are implemented, but they have not yet been verified on the owner's real phone against a deployed HTTPS server.
+- The API has in-memory per-device sync throttling (120 requests/minute) and per-IP owner-login throttling (five failed attempts per 15 minutes). These limits reset when the API process restarts and are not a substitute for an edge/WAF policy if the service is later scaled to multiple instances.
+- Device provisioning and owner token issuance are operator-managed scripts. Credential rotation/revocation is currently an operator task.
+- The owner summary uses the POS order snapshot fields; historical import and report totals still require reconciliation against the real restaurant data.
+- Inventory and expense snapshots are sanitized, but production data must not be sent until external encrypted backups and a restore drill are verified.
 - Put the service behind HTTPS reverse proxy; bind the app to localhost on a VPS. Never open port 8080 publicly.
-- Add rate limiting, credential rotation/revocation tooling, encrypted off-host backups and restore drills before real data.
-- Run automated API integration tests against a disposable PostgreSQL instance before deployment.
+- Automated API integration tests run against disposable PostgreSQL in CI; physical POS, printer and phone acceptance tests remain outstanding.
 
 
 Before purchasing the VPS or connecting production data, follow [`docs/ONLINE-GO-LIVE-CHECKLIST.md`](../docs/ONLINE-GO-LIVE-CHECKLIST.md). The purchase gate includes real laptop, Atom Z80 and owner-phone checks; passing CI alone is not sufficient.
