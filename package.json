@@ -7,7 +7,8 @@
   "scripts": {
     "prepare:web": "npm run generate:icons && node scripts/prepare-web.js",
     "build:win": "npm run prepare:web && electron-builder --win nsis --publish never",
-    "generate:icons": "node scripts/generate-icons.js"
+    "generate:icons": "node scripts/generate-icons.js",
+    "test:db": "node --test tests/database.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
