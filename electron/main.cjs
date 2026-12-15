@@ -37,6 +37,7 @@ ipcMain.handle('orbita:configure-cloud-sync', async (_event, input) => {
   }
 });
 ipcMain.handle('orbita:get-cloud-sync-status', () => cloudSyncStatus);
+ipcMain.handle('orbita:sync-now', async () => cloudSync ? await cloudSync.syncOnce() : { state: 'not-ready' });
 ipcMain.on('orbita:refocus',event=>{const win=BrowserWindow.fromWebContents(event.sender);if(win&&!win.isDestroyed()){win.blur();win.focus();}});
 ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
