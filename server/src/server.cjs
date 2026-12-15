@@ -136,8 +136,13 @@ async function handle(req, res) {
         const result = await saveEvent(client, device.device_id, e);
         await client.query('COMMIT');
         if (result === 'accepted') accepted.push(e.eventId);
-        else if (result === 'duplicate') duplicates.push(e.eventId);
-        else rejected.push({ eventId: e.eventId, error: 'شناسه تکراری با محتوای متفاوت؛ نیازمند بررسی است.' });
+        else {
+          await pool.query(
+            'INSERT INTO audit_log(device_id,action,subject_id,detail) VALUES($1,$2,$3,$4::jsonb)',
+            [device.device_id, 'sync.event.conflict', e.aggregateId || null, JSON.stringify({ eventId: e.eventId })]
+          ).catch(() => {});
+          rejected.push({ eventId: e.eventId, error: 'شناسه تکراری با محتوای متفاوت؛ نیازمند بررسی است.' });
+        }
       } catch {
         await client.query('ROLLBACK').catch(() => {});
         rejected.push({ eventId: e.eventId, error: 'ثبت رویداد انجام نشد؛ بعداً دوباره تلاش کنید.' });
