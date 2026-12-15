@@ -214,6 +214,7 @@ async function handle(req, res) {
         const result = await saveEvent(client, device.device_id, e);
         await client.query('COMMIT');
         if (result === 'accepted') accepted.push(e.eventId);
+        else if (result === 'duplicate') duplicates.push(e.eventId);
         else {
           await pool.query(
             'INSERT INTO audit_log(device_id,action,subject_id,detail) VALUES($1,$2,$3,$4::jsonb)',
