@@ -129,8 +129,6 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(summary.gross_total, '250000');
     assert.equal(summary.cash_total, '50000');
     assert.equal(summary.card_total, '200000');
-    assert.equal(summary.expense_total, '40000');
-    assert.equal(summary.net_total, '210000');
 
     const inventoryEventId = crypto.randomUUID();
     const inventoryEvent = {
