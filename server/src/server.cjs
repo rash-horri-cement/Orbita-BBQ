@@ -12,7 +12,7 @@ const MAX_BODY = 1024 * 1024;
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before starting Orbita BBQ API.');
 if (!/^[a-f0-9]{64}$/i.test(process.env.OWNER_TOKEN_SHA256 || '')) throw new Error('OWNER_TOKEN_SHA256 must be a SHA-256 hex digest.');
 if (typeof process.env.OWNER_SESSION_SECRET !== 'string' || process.env.OWNER_SESSION_SECRET.length < 64) throw new Error('OWNER_SESSION_SECRET must contain at least 64 characters.');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 30000 });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 30000, options: '-c timezone=UTC' });
 
 function sha256(value) {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
