@@ -113,9 +113,23 @@ test('queues historical orders once when initial cloud pairing is explicitly sta
   const store = createLocalStore(file);
   store.load(fixture({ orders: [{ id: 11, total: 100 }, { id: 12, total: 200 }] }));
   assert.equal(store.getPendingSyncEvents().events.length, 0);
-  assert.equal(store.queueInitialSync(), 2);
+  assert.equal(store.queueInitialSync(), 3);
   assert.equal(store.queueInitialSync(), 0);
   const pending = store.getPendingSyncEvents().events;
-  assert.deepEqual(pending.map(event => event.aggregateId).sort(), ['11', '12']);
+  assert.deepEqual(pending.filter(event => event.eventType === 'order.upsert').map(event => event.aggregateId).sort(), ['11', '12']);
+  assert.equal(pending.filter(event => event.eventType === 'inventory.snapshot').length, 1);
+  store.close();
+}));
+
+test('queues a sanitized inventory snapshot when stock changes', () => withStore(file => {
+  const store = createLocalStore(file);
+  const initial = fixture({ orders: [], inventory: [{ id: 'I1', name: 'گوشت', unit: 'کیلو', stock: 10, min: 2, cost: 900000 }] });
+  store.load(initial);
+  const changed = fixture({ orders: [], inventory: [{ id: 'I1', name: 'گوشت', unit: 'کیلو', stock: 8, min: 2, cost: 900000 }] });
+  store.save(changed);
+  const event = store.getPendingSyncEvents().events.find(item => item.eventType === 'inventory.snapshot');
+  assert.ok(event);
+  assert.deepEqual(JSON.parse(event.payload), { items: [{ id: 'I1', name: 'گوشت', unit: 'کیلو', stock: 8, min: 2 }] });
+  assert.equal(JSON.stringify(JSON.parse(event.payload)).includes('900000'), false, 'inventory cost is not sent to owner stock view');
   store.close();
 }));
