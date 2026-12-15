@@ -24,16 +24,21 @@ function fixture(extra = {}) {
 function withStore(run) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orbita-db-test-'));
   const file = path.join(dir, 'pos.sqlite');
-  try { run(file); }
-  finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+  const stores = [];
+  const openStore = () => { const store = openStore(); stores.push(store); return store; };
+  try { run(file, openStore); }
+  finally {
+    for (const store of stores) { try { store.close(); } catch {} }
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 }
 
-test('imports existing localStorage snapshot and preserves the full JSON document', () => withStore(file => {
+test('imports existing localStorage snapshot and preserves the full JSON document', () => withStore((file, openStore) => {
   const original = fixture();
   const store = createLocalStore(file);
   assert.equal(store.load(original), original);
   store.close();
-  const reopened = createLocalStore(file);
+  const reopened = openStore();
   assert.equal(reopened.load(null), original);
   reopened.close();
 }));
