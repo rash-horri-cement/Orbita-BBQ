@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS inventory_snapshots (
   received_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS inventory_snapshots_latest_idx
+  ON inventory_snapshots(received_at DESC);
+
+CREATE INDEX IF NOT EXISTS orders_owner_summary_idx
+  ON orders(device_id, deleted_at, updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   device_id TEXT,
