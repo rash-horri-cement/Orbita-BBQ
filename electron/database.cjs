@@ -1,6 +1,4 @@
 'use strict';
-const Database = require('better-sqlite3');
-
 function validatePayload(raw) {
   if (typeof raw !== 'string' || !raw.trim() || Buffer.byteLength(raw, 'utf8') > 10 * 1024 * 1024) {
     throw new Error('داده صندوق خالی یا بیش از حد بزرگ است.');
@@ -16,6 +14,8 @@ function validatePayload(raw) {
 }
 
 function createLocalStore(filePath) {
+  // Lazy-load the native module so the POS can still open in localStorage fallback mode.
+  const Database = require('better-sqlite3');
   const db = new Database(filePath);
   db.pragma('journal_mode = WAL');
   db.pragma('synchronous = FULL');
