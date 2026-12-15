@@ -99,14 +99,14 @@ function validEvent(e, deviceId) {
       if (String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
       if (e.payload.createdAt && Number.isNaN(Date.parse(e.payload.createdAt))) return 'تاریخ سفارش معتبر نیست.';
       for (const field of ['subtotal','discount','vatAmount','total','cashAmount','cardAmount']) {
-        if (e.payload[field] !== undefined && (!Number.isFinite(Number(e.payload[field])) || Number(e.payload[field]) < 0)) return 'مبلغ سفارش معتبر نیست.';
+        if (e.payload[field] !== undefined && (!Number.isSafeInteger(Number(e.payload[field])) || Number(e.payload[field]) < 0)) return 'مبلغ سفارش معتبر نیست.';
       }
       if (e.payload.cancelled !== undefined && typeof e.payload.cancelled !== 'boolean') return 'وضعیت لغو سفارش معتبر نیست.';
       if (e.payload.items !== undefined && (!Array.isArray(e.payload.items) || e.payload.items.length > 1000)) return 'اقلام سفارش معتبر نیستند.';
       for (const item of e.payload.items || []) {
         if (!item || typeof item !== 'object' || !String(item.name || '') ||
             !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0 ||
-            !Number.isFinite(Number(item.price)) || Number(item.price) < 0) return 'یکی از اقلام سفارش معتبر نیست.';
+            !Number.isSafeInteger(Number(item.price)) || Number(item.price) < 0) return 'یکی از اقلام سفارش معتبر نیست.';
       }
     }
     if (e.eventType === 'order.delete' && String(e.payload.id) !== e.aggregateId) return 'شناسه حذف سفارش معتبر نیست.';
