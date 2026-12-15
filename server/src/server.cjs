@@ -1,0 +1,178 @@
+'use strict';
+
+const http = require('node:http');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { Pool } = require('pg');
+
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.HOST || '127.0.0.1';
+const MAX_BODY = 1024 * 1024;
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 30000 });
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+}
+function safeEqualHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
+function bearer(req) {
+  const match = /^Bearer ([^ ]{24,512})$/.exec(req.headers.authorization || '');
+  return match ? match[1] : null;
+}
+function json(res, status, body) {
+  const data = JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(data),
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff'
+  });
+  res.end(data);
+}
+async function readJson(req) {
+  let size = 0, chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw Object.assign(new Error('درخواست بیش از حد بزرگ است.'), { status: 413 });
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw Object.assign(new Error('بدنه JSON معتبر نیست.'), { status: 400 }); }
+}
+async function authenticateDevice(req) {
+  const token = bearer(req);
+  if (!token) return null;
+  const tokenHash = sha256(token);
+  const result = await pool.query(
+    'SELECT device_id FROM devices WHERE token_sha256=$1 AND revoked_at IS NULL LIMIT 1',
+    [tokenHash]
+  );
+  return result.rows[0] || null;
+}
+function validEvent(e, deviceId) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return 'ساختار رویداد معتبر نیست.';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(e.eventId || '')) return 'شناسه رویداد معتبر نیست.';
+  if (e.deviceId !== deviceId) return 'شناسه دستگاه با حساب احراز هویت‌شده مطابقت ندارد.';
+  if (e.aggregateType !== 'order' || !['order.upsert', 'order.delete'].includes(e.eventType)) return 'نوع رویداد پشتیبانی نمی‌شود.';
+  if (typeof e.aggregateId !== 'string' || !e.aggregateId || e.aggregateId.length > 100) return 'شناسه سفارش معتبر نیست.';
+  if (!e.payload || typeof e.payload !== 'object' || Array.isArray(e.payload)) return 'اطلاعات سفارش معتبر نیست.';
+  if (e.eventType === 'order.upsert' && String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
+  if (e.eventType === 'order.delete' && String(e.payload.id) !== e.aggregateId) return 'شناسه حذف سفارش معتبر نیست.';
+  return null;
+}
+async function saveEvent(client, deviceId, e) {
+  const payloadText = JSON.stringify(e.payload);
+  const digest = sha256(payloadText);
+  const old = await client.query('SELECT payload_sha256 FROM sync_events WHERE event_id=$1', [e.eventId]);
+  if (old.rowCount) return old.rows[0].payload_sha256 === digest ? 'duplicate' : 'conflict';
+
+  await client.query(
+    `INSERT INTO sync_events(event_id,device_id,event_type,aggregate_type,aggregate_id,payload,payload_sha256,client_created_at)
+     VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`,
+    [e.eventId, deviceId, e.eventType, e.aggregateType, e.aggregateId, payloadText, digest,
+     e.createdAt && !Number.isNaN(Date.parse(e.createdAt)) ? new Date(e.createdAt).toISOString() : null]
+  );
+  if (e.eventType === 'order.upsert') {
+    await client.query(
+      `INSERT INTO orders(order_id,device_id,snapshot,deleted_at,updated_at)
+       VALUES($1,$2,$3::jsonb,NULL,now())
+       ON CONFLICT(order_id) DO UPDATE SET device_id=EXCLUDED.device_id,snapshot=EXCLUDED.snapshot,deleted_at=NULL,updated_at=now()`,
+      [e.aggregateId, deviceId, payloadText]
+    );
+  } else {
+    await client.query(
+      'UPDATE orders SET deleted_at=now(),updated_at=now() WHERE order_id=$1',
+      [e.aggregateId]
+    );
+  }
+  await client.query(
+    'INSERT INTO audit_log(device_id,action,subject_id,detail) VALUES($1,$2,$3,$4::jsonb)',
+    [deviceId, e.eventType, e.aggregateId, JSON.stringify({ eventId: e.eventId })]
+  );
+  return 'accepted';
+}
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/health/live') return json(res, 200, { ok: true });
+  if (req.method === 'GET' && url.pathname === '/health/ready') {
+    try { await pool.query('SELECT 1'); return json(res, 200, { ok: true }); }
+    catch { return json(res, 503, { ok: false }); }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/v1/device/sync/events') {
+    let device;
+    try { device = await authenticateDevice(req); }
+    catch { return json(res, 503, { error: 'سرویس احراز هویت موقتاً در دسترس نیست.' }); }
+    if (!device) return json(res, 401, { error: 'اعتبار دستگاه معتبر نیست.' });
+    let body;
+    try { body = await readJson(req); }
+    catch (error) { return json(res, error.status || 400, { error: error.message }); }
+    if (!body || !Array.isArray(body.events) || body.events.length < 1 || body.events.length > 50) {
+      return json(res, 400, { error: 'هر درخواست باید بین ۱ تا ۵۰ رویداد داشته باشد.' });
+    }
+    const accepted = [], duplicates = [], rejected = [];
+    for (const e of body.events) {
+      const problem = validEvent(e, device.device_id);
+      if (problem) { rejected.push({ eventId: e?.eventId || null, error: problem }); continue; }
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await saveEvent(client, device.device_id, e);
+        await client.query('COMMIT');
+        if (result === 'accepted') accepted.push(e.eventId);
+        else if (result === 'duplicate') duplicates.push(e.eventId);
+        else rejected.push({ eventId: e.eventId, error: 'شناسه تکراری با محتوای متفاوت؛ نیازمند بررسی است.' });
+      } catch {
+        await client.query('ROLLBACK').catch(() => {});
+        rejected.push({ eventId: e.eventId, error: 'ثبت رویداد انجام نشد؛ بعداً دوباره تلاش کنید.' });
+      } finally { client.release(); }
+    }
+    return json(res, 200, { accepted, duplicates, rejected });
+  }
+
+  if (req.method === 'GET' && url.pathname.startsWith('/v1/owner/')) {
+    const token = bearer(req), expected = process.env.OWNER_TOKEN_SHA256 || '';
+    if (!token || !safeEqualHex(sha256(token), expected)) return json(res, 401, { error: 'دسترسی مالک معتبر نیست.' });
+    if (url.pathname === '/v1/owner/summary') {
+      const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '') || from > to) {
+        return json(res, 400, { error: 'بازه تاریخ معتبر نیست.' });
+      }
+      try {
+        const result = await pool.query(
+          `SELECT COUNT(*)::int AS receipt_count,
+             COUNT(*) FILTER (WHERE COALESCE((snapshot->>'cancelled')::boolean,false))::int AS cancelled_count,
+             COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'total')::numeric,0) END),0)::text AS gross_total
+           FROM orders WHERE deleted_at IS NULL
+           AND COALESCE(snapshot->>'date',snapshot->>'createdAt',snapshot->>'timestamp','') >= $1
+           AND COALESCE(snapshot->>'date',snapshot->>'createdAt',snapshot->>'timestamp','') < ($2::date + interval '1 day')::text`,
+          [from, to]
+        );
+        return json(res, 200, result.rows[0]);
+      } catch { return json(res, 503, { error: 'گزارش در حال حاضر آماده نیست.' }); }
+    }
+    if (url.pathname === '/v1/owner/inventory') {
+      return json(res, 200, { items: [], available: false, message: 'همگام‌سازی موجودی هنوز در نسخه اول صندوق پیاده‌سازی نشده است.' });
+    }
+    return json(res, 404, { error: 'مسیر پیدا نشد.' });
+  }
+  return json(res, 404, { error: 'مسیر پیدا نشد.' });
+}
+
+const server = http.createServer((req, res) => {
+  handle(req, res).catch(() => {
+    if (!res.headersSent) json(res, 500, { error: 'خطای داخلی سرویس.' });
+    else res.destroy();
+  });
+});
+server.listen(PORT, HOST, () => process.stdout.write(`Orbita BBQ API listening on ${HOST}:${PORT}\n`));
+
+async function shutdown() {
+  server.close(async () => { await pool.end(); process.exit(0); });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
