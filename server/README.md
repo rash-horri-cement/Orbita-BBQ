@@ -13,7 +13,7 @@ This service is an initial implementation of the v1 device-event receiver. It is
 1. Create a database and role outside the application.
 2. Apply `schema.sql` using the migration/deployment operator.
 3. Set `DATABASE_URL` to the private PostgreSQL connection string.
-4. Set `OWNER_TOKEN_SHA256` to the lowercase SHA-256 hex digest of a randomly generated owner bearer token.
+4. Run `node scripts/generate-owner-token.cjs` and store `OWNER_TOKEN_SHA256` plus `OWNER_SESSION_SECRET` in the VPS environment. Keep the raw `OWNER_TOKEN` for the future owner mobile login only.
 5. Provision a device row in `devices` with a unique device ID, label and SHA-256 digest of a randomly generated device bearer token. Never store or commit the raw token.
 6. Run `npm ci`, then `npm start`.
 
@@ -30,10 +30,11 @@ The raw token is shown once. Store it in a password manager and provide it to th
 - `GET /health/live`: process liveness.
 - `GET /health/ready`: database connectivity.
 - `POST /v1/device/sync/events`: authenticated device; max 50 events; idempotency by UUID; partial acceptance.
-- `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary.
+- `POST /v1/owner/session`: exchanges the owner login token for a 30-minute signed session; login is rate-limited.
+- `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary; requires the short-lived session.
 - `GET /v1/owner/inventory`: returns the latest sanitized stock snapshot after the POS has synchronized it.
 
-Owner access is read-only at the HTTP method and route layer. There are no owner write routes.
+Owner access is read-only at the HTTP method and route layer. There are no owner write routes. The long-lived owner secret is never accepted directly by business-data endpoints; only signed, expiring owner sessions are accepted.
 
 ## Current limitations before production
 
