@@ -15,7 +15,7 @@ This service is an initial implementation of the v1 device-event receiver. It is
 3. Set `DATABASE_URL` to the private PostgreSQL connection string.
 4. Run `node scripts/generate-owner-token.cjs` and store `OWNER_TOKEN_SHA256` plus `OWNER_SESSION_SECRET` in the VPS environment. Keep the raw `OWNER_TOKEN` for the future owner mobile login only.
 5. Provision a device row in `devices` with a unique device ID, label and SHA-256 digest of a randomly generated device bearer token. Never store or commit the raw token.
-6. Run `npm ci`, then `npm start`.
+6. Run `npm install --omit=dev`, then `npm start`.
 
 Generate a token and its digest locally with Node.js:
 
