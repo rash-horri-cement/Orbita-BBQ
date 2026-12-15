@@ -49,7 +49,26 @@ Do not deploy from a moving development branch. Before first production deployme
 
 ## HTTPS reverse proxy
 
-Nginx should proxy only the public API paths to 127.0.0.1:8080 and set:
+Nginx should serve the static `owner/` folder from `/var/www/orbita-web/owner/` at `/owner/`, and proxy the public API paths to 127.0.0.1:8080. Keep the owner static page and API on the same HTTPS origin so browser requests do not need CORS. A typical location layout is:
+
+```nginx
+root /var/www/orbita-web;
+location /owner/ {
+    try_files $uri $uri/ /owner/index.html;
+    add_header Cache-Control "no-store" always;
+}
+location /v1/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+location /health/ {
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+
+The API reverse proxy must also set:
 - proxy_set_header Host $host
 - proxy_set_header X-Forwarded-Proto https
 - proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for
