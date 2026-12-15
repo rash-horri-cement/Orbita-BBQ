@@ -35,6 +35,8 @@ jobs:
         run: npm install
       - name: Test local SQLite migration
         run: npm run test:db
+      - name: Test offline-first sync transport
+        run: npm run test:sync
       - name: Validate online API syntax
         run: node --check server/src/server.cjs
       - name: Prepare app assets
