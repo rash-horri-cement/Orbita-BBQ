@@ -40,6 +40,8 @@ async function loadSummary(){
   $('activeCount').textContent=fmt(result.active_receipt_count);
   $('cashTotal').textContent=fmt(result.cash_total);
   $('cardTotal').textContent=fmt(result.card_total);
+  $('expenseTotal').textContent=fmt(result.expense_total);
+  $('netTotal').textContent=fmt(result.net_total);
   $('receiptCount').textContent=fmt(result.receipt_count);
   $('cancelledValue').textContent=fmt(result.cancelled_count);
   $('cancelledCount').textContent='لغوشده: '+fmt(result.cancelled_count);
