@@ -1,0 +1,46 @@
+# Orbita BBQ API (development scaffold)
+
+This service is an initial implementation of the v1 device-event receiver. It is not deployed and must not be exposed publicly until HTTPS termination, credential provisioning, firewall rules, backups and restore tests are configured.
+
+## Requirements
+
+- Node.js 20+
+- PostgreSQL 15+
+- A dedicated PostgreSQL database and least-privilege database role
+
+## Setup
+
+1. Create a database and role outside the application.
+2. Apply `schema.sql` using the migration/deployment operator.
+3. Set `DATABASE_URL` to the private PostgreSQL connection string.
+4. Set `OWNER_TOKEN_SHA256` to the lowercase SHA-256 hex digest of a randomly generated owner bearer token.
+5. Provision a device row in `devices` with a unique device ID, label and SHA-256 digest of a randomly generated device bearer token. Never store or commit the raw token.
+6. Run `npm ci`, then `npm start`.
+
+Generate a token and its digest locally with Node.js:
+
+```sh
+node -e "const c=require('node:crypto');const t=c.randomBytes(32).toString('base64url');console.log('TOKEN='+t);console.log('SHA256='+c.createHash('sha256').update(t).digest('hex'))"
+```
+
+The raw token is shown once. Store it in a password manager and provide it to the authorized device through a secure setup process. Do not put credentials in source control, screenshots, support tickets or chat.
+
+## Routes
+
+- `GET /health/live`: process liveness.
+- `GET /health/ready`: database connectivity.
+- `POST /v1/device/sync/events`: authenticated device; max 50 events; idempotency by UUID; partial acceptance.
+- `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary.
+- `GET /v1/owner/inventory`: currently reports unavailable until inventory snapshot sync is added.
+
+Owner access is read-only at the HTTP method and route layer. There are no owner write routes.
+
+## Current limitations before production
+
+- The Windows client has not yet been connected to this API; its SQLite outbox remains local.
+- The owner summary currently expects order fields `total`, `cancelled`, and one of `date`, `createdAt`, or `timestamp`. Confirm actual historical order field names and add migration/normalization tests before relying on financial reports.
+- Inventory sync is not implemented yet.
+- Device provisioning and owner token issuance are operator-managed placeholders; replace with a dedicated enrollment/login flow before production.
+- Put the service behind HTTPS reverse proxy; bind the app to localhost on a VPS. Never open port 8080 publicly.
+- Add rate limiting, credential rotation/revocation tooling, encrypted off-host backups and restore drills before real data.
+- Run automated API integration tests against a disposable PostgreSQL instance before deployment.
