@@ -1,14 +1,42 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
 const path = require('node:path');
 const fsSync = require('node:fs');
 const { createLocalStore } = require('./database.cjs');
+const { createCloudSync, normalizeConfig } = require('./cloud-sync.cjs');
 let localStore = null;
+let cloudSync = null;
+let cloudSyncStatus = { state: 'not-configured', detail: '' };
+const cloudConfigPath = () => path.join(app.getPath('userData'), 'cloud-sync.enc');
+function readCloudConfig() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    const encrypted = fsSync.readFileSync(cloudConfigPath());
+    return JSON.parse(safeStorage.decryptString(encrypted));
+  } catch { return null; }
+}
 function createWindow() {
   const win = new BrowserWindow({width:1440,icon:path.join(__dirname,'..','build','icon.ico'),height:940,minWidth:980,minHeight:680,show:false,autoHideMenuBar:true,backgroundColor:'#f2f5f7',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   win.loadFile(path.join(__dirname,'..','www','index.html'));
   win.once('ready-to-show',()=>win.show());
 }
 function physicalPrinters(printers){const virtual=/pdf|xps|onenote|fax|document writer|print to file/i;return(printers||[]).filter(p=>!virtual.test(p.name||''));}
+ipcMain.handle('orbita:configure-cloud-sync', async (_event, input) => {
+  try {
+    const config = normalizeConfig(input);
+    if (!config) return { ok: false, error: 'نشانی امن سرور یا کلید دستگاه معتبر نیست.' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'رمزگذاری امن سیستم‌عامل در دسترس نیست؛ کلید دستگاه ذخیره نشد.' };
+    const file = cloudConfigPath();
+    const temp = file + '.tmp';
+    const encrypted = safeStorage.encryptString(JSON.stringify(config));
+    fsSync.writeFileSync(temp, encrypted, { flag: 'w', mode: 0o600 });
+    fsSync.renameSync(temp, file);
+    cloudSync?.start();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error?.message || 'ذخیره تنظیمات اتصال امن ناموفق بود.' };
+  }
+});
+ipcMain.handle('orbita:get-cloud-sync-status', () => cloudSyncStatus);
 ipcMain.on('orbita:refocus',event=>{const win=BrowserWindow.fromWebContents(event.sender);if(win&&!win.isDestroyed()){win.blur();win.focus();}});
 ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
@@ -75,5 +103,21 @@ ipcMain.handle('orbita:print-receipt',async(event,printerName,receiptHtml)=>{
   }catch(error){return{ok:false,error:error?.message||'خطا در ساخت پنجره چاپ یا ارتباط با چاپگر.'};}
   finally{if(printWin&&!printWin.isDestroyed())printWin.close();}
 });
-app.whenReady().then(()=>{try{localStore=createLocalStore(path.join(app.getPath('userData'),'orbita-bbq.sqlite'));}catch(error){console.error('Orbita SQLite initialization failed:',error);}createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});});
+app.whenReady().then(()=>{
+  try {
+    localStore=createLocalStore(path.join(app.getPath('userData'),'orbita-bbq.sqlite'));
+    cloudSync=createCloudSync({
+      store: localStore,
+      getConfig: async () => readCloudConfig(),
+      onStatus: status => { cloudSyncStatus = status; }
+    });
+    cloudSync.start();
+  } catch(error) {
+    console.error('Orbita local database/cloud sync initialization failed:',error);
+  }
+  createWindow();
+  app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});
+});
+app.on('before-quit',()=>{cloudSync?.stop();try{localStore?.close();}catch{}});
+
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
