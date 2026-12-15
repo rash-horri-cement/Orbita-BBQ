@@ -6,6 +6,7 @@ function normalizeConfig(config) {
   try { url = new URL(config.apiBaseUrl); } catch { return null; }
   const localHttp = url.protocol === 'http:' && ['127.0.0.1', 'localhost', '::1'].includes(url.hostname);
   if (url.protocol !== 'https:' && !localHttp) return null;
+  if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
   if (!config.deviceToken || config.deviceToken.length < 24 || config.deviceToken.length > 512 || /\s/.test(config.deviceToken)) return null;
   return { apiBaseUrl: url.toString().replace(/\/+$/, ''), deviceToken: config.deviceToken };
 }
