@@ -397,8 +397,10 @@ $('saveCloudConnection').onclick=async()=>{
  if(!window.orbitaPrinter?.configureCloudSync)return alert('اتصال ابری فقط در نسخه ویندوز فعال است.');
  const apiBaseUrl=$('cloudApiUrl').value.trim(),deviceToken=$('cloudDeviceToken').value.trim();
  if(!apiBaseUrl||!deviceToken)return alert('نشانی سرور و کلید اختصاصی صندوق را وارد کنید.');
- if(!await verifyOwnerPassword('برای ثبت اتصال ابری، رمز مالک را وارد کنید:'))return;
- const result=await window.orbitaPrinter.configureCloudSync({apiBaseUrl,deviceToken});
+ const ownerPassword=await orbitaPrompt('برای ثبت اتصال ابری، رمز مالک را وارد کنید:');
+ if(ownerPassword===null)return;
+ if(await ownerPasswordHash(ownerPassword)!==data.settings.ownerPasswordHash)return alert('رمز مالک اشتباه است.');
+ const result=await window.orbitaPrinter.configureCloudSync({apiBaseUrl,deviceToken},ownerPassword);
  if(!result?.ok)return alert(result?.error||'ذخیره امن اتصال ناموفق بود.');
  $('cloudDeviceToken').value='';
  if($('cloudInitialSync').checked){
