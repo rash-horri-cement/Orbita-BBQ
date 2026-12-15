@@ -13,6 +13,7 @@ on:
       - "package.json"
       - "capacitor.config.json"
       - "electron/**"
+      - "server/**"
       - "tests/**"
       - "scripts/**"
       - ".github/workflows/build-installers.yml"
@@ -34,6 +35,8 @@ jobs:
         run: npm install
       - name: Test local SQLite migration
         run: npm run test:db
+      - name: Validate online API syntax
+        run: node --check server/src/server.cjs
       - name: Prepare app assets
         run: npm run prepare:web
       - name: Create Android project
