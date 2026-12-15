@@ -23,12 +23,20 @@ function createLocalStore(filePath) {
   const deviceId=getMeta.get('device_id')?.value||crypto.randomUUID(); putMeta.run('device_id',deviceId);
   const addEvent=db.prepare('INSERT INTO sync_outbox(event_id,device_id,event_type,aggregate_type,aggregate_id,payload,created_at) VALUES(?,?,?,?,?,?,?)');
   const writeTransaction=db.transaction(raw=>{validatePayload(raw);writeState.run(raw,new Date().toISOString());});
+  const inventorySnapshot = state => ({
+    items: (Array.isArray(state.inventory) ? state.inventory : []).map(item => ({
+      id: String(item.id), name: String(item.name || ''), unit: String(item.unit || ''),
+      stock: Number(item.stock) || 0, min: Number(item.min) || 0
+    }))
+  });
   const enqueueOrderChanges=(beforeRaw,afterRaw)=>{
-    const before=beforeRaw?validatePayload(beforeRaw):{orders:[]},after=validatePayload(afterRaw);
+    const before=beforeRaw?validatePayload(beforeRaw):{orders:[],inventory:[]},after=validatePayload(afterRaw);
     const oldMap=new Map((before.orders||[]).map(o=>[String(o.id),o])),newMap=new Map((after.orders||[]).map(o=>[String(o.id),o]));
     const now=new Date().toISOString();
     for(const [id,order] of newMap){const previous=oldMap.get(id);if(!previous||JSON.stringify(previous)!==JSON.stringify(order))addEvent.run(crypto.randomUUID(),deviceId,'order.upsert','order',id,JSON.stringify(order),now);}
     for(const [id,order] of oldMap){if(!newMap.has(id))addEvent.run(crypto.randomUUID(),deviceId,'order.delete','order',id,JSON.stringify({id:order.id}),now);}
+    const oldInventory=JSON.stringify(inventorySnapshot(before)),newInventory=JSON.stringify(inventorySnapshot(after));
+    if(oldInventory!==newInventory)addEvent.run(crypto.randomUUID(),deviceId,'inventory.snapshot','inventory','current',newInventory,now);
   };
   const saveTransaction = db.transaction(raw => {
     validatePayload(raw);
@@ -45,6 +53,11 @@ function createLocalStore(filePath) {
     let count = 0;
     for (const order of state.orders || []) {
       addEvent.run(crypto.randomUUID(), deviceId, 'order.upsert', 'order', String(order.id), JSON.stringify(order), now);
+      count++;
+    }
+    const snapshot = inventorySnapshot(state);
+    if (snapshot.items.length) {
+      addEvent.run(crypto.randomUUID(), deviceId, 'inventory.snapshot', 'inventory', 'current', JSON.stringify(snapshot), now);
       count++;
     }
     putMeta.run('initial_orders_queued', '1');
