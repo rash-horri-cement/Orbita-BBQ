@@ -13,7 +13,9 @@ This checklist determines when the owner should purchase the VPS. A successful C
 - [x] Retry sync after network errors and acknowledge only accepted/duplicate events.
 - [x] Store device credentials encrypted with Windows OS secure storage; no plaintext fallback.
 - [x] Require owner password verification in the Electron main process before cloud pairing.
-- [x] PostgreSQL API integration tests cover device authentication, idempotency, ownership isolation, revocation, owner sessions, read-only routes, sales, expenses and inventory.\n- [x] Device sync API limits each authenticated device to 120 requests per minute; owner login limits failed attempts to five per IP per 15 minutes.\n- [x] CI integration test verifies the device sync rate limit returns HTTP 429 after the configured threshold.
+- [x] PostgreSQL API integration tests cover device authentication, idempotency, ownership isolation, revocation, owner sessions, read-only routes, sales, expenses and inventory.
+- [x] Device sync API limits each authenticated device to 120 requests per minute; owner login limits failed attempts to five per IP per 15 minutes.
+- [x] CI integration test verifies the device sync rate limit returns HTTP 429 after the configured threshold.
 - [x] Build workflow checks SQLite, cloud sync transport, owner credential verification, API/provisioning syntax and owner PWA syntax.
 
 ## Required before VPS purchase
