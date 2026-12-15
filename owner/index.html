@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b3a">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Orbita BBQ | پنل مالک</title>
+  <link rel="stylesheet" href="./owner.css">
+  <script src="./owner.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="mark">O</span><div><strong>ORBITA BBQ</strong><small>پنل مشاهده مالک</small></div></div>
+      <span class="secure"><i></i> دسترسی فقط‌خواندنی</span>
+    </header>
+
+    <section id="loginView" class="login-card">
+      <div class="eyebrow">OWNER ACCESS</div>
+      <h1>ورود مالک</h1>
+      <p>برای مشاهده گزارش فروش و موجودی، رمز اختصاصی مالک را وارد کنید.</p>
+      <form id="loginForm">
+        <label for="ownerToken">رمز ورود مالک</label>
+        <input id="ownerToken" type="password" autocomplete="current-password" required minlength="24" placeholder="رمز اختصاصی مالک">
+        <button class="primary" type="submit">ورود امن</button>
+      </form>
+      <p id="loginMessage" class="message" role="status"></p>
+      <small class="privacy">رمز فقط برای ورود ارسال می‌شود و در مرورگر ذخیره نخواهد شد.</small>
+    </section>
+
+    <section id="dashboardView" class="hidden">
+      <div class="welcome">
+        <div><div class="eyebrow">OWNER DASHBOARD</div><h1>گزارش عملکرد اهواز باربیکیو</h1><p id="lastUpdated">برای دریافت اطلاعات، به‌روزرسانی را بزنید.</p></div>
+        <div class="actions"><button id="refreshButton" class="secondary">به‌روزرسانی</button><button id="logoutButton" class="quiet">خروج</button></div>
+      </div>
+
+      <section class="panel filters">
+        <div class="field"><label for="fromDate">از تاریخ</label><input id="fromDate" type="date"></div>
+        <div class="field"><label for="toDate">تا تاریخ</label><input id="toDate" type="date"></div>
+        <button id="applyDates" class="primary">نمایش گزارش</button>
+      </section>
+
+      <div id="dashboardMessage" class="message" role="status"></div>
+      <section class="stats">
+        <article class="stat"><span>فروش خالص</span><strong id="grossTotal">—</strong><small>تومان</small></article>
+        <article class="stat"><span>تعداد فاکتور فعال</span><strong id="activeCount">—</strong><small>فاکتور</small></article>
+        <article class="stat"><span>پرداخت نقدی</span><strong id="cashTotal">—</strong><small>تومان</small></article>
+        <article class="stat"><span>پرداخت کارت‌خوان</span><strong id="cardTotal">—</strong><small>تومان</small></article>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><h2>وضعیت فاکتورها</h2><p>خلاصه فاکتورهای بازه انتخاب‌شده</p></div><span class="pill" id="cancelledCount">لغوشده: —</span></div>
+        <div class="summary-row"><span>کل فاکتورها</span><strong id="receiptCount">—</strong></div>
+        <div class="summary-row"><span>فاکتورهای لغوشده</span><strong id="cancelledValue">—</strong></div>
+      </section>
+
+      <section class="panel inventory-panel">
+        <div class="section-head"><div><h2>موجودی انبار</h2><p>آخرین تصویر دریافت‌شده از صندوق</p></div><span id="inventoryUpdated" class="muted"></span></div>
+        <div id="inventoryContent" class="inventory-content"><p class="empty">هنوز اطلاعات انبار دریافت نشده است.</p></div>
+      </section>
+      <footer>این پنل فقط برای مشاهده است؛ ثبت سفارش، تغییر قیمت و ویرایش انبار از این بخش امکان‌پذیر نیست.</footer>
+    </section>
+  </main>
+</body>
+</html>
