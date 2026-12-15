@@ -20,6 +20,7 @@ ipcMain.on('orbita:load-local-data',(event,rawFallback)=>{
     event.returnValue={ok:true,raw:localStore.load(rawFallback)};
   }catch(error){event.returnValue={ok:false,error:error?.message||'خواندن پایگاه داده محلی ناموفق بود.'};}
 });
+ipcMain.on('orbita:queue-initial-sync',(event)=>{try{if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');event.returnValue={ok:true,queued:localStore.queueInitialSync()};}catch(error){event.returnValue={ok:false,error:error?.message||'آماده‌سازی همگام‌سازی اولیه ناموفق بود.'};}});
 ipcMain.on('orbita:get-pending-sync-events',(event,limit)=>{try{if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');event.returnValue={ok:true,...localStore.getPendingSyncEvents(limit)};}catch(error){event.returnValue={ok:false,error:error?.message||'خواندن صف همگام‌سازی ناموفق بود.'};}});
 ipcMain.on('orbita:sync-event-delivered',(event,eventId)=>{try{if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');event.returnValue={ok:true,updated:localStore.markSyncEventDelivered(eventId)};}catch(error){event.returnValue={ok:false,error:error?.message||'ثبت همگام‌سازی ناموفق بود.'};}});
 ipcMain.on('orbita:sync-event-failed',(event,eventId,message)=>{try{if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');event.returnValue={ok:true,updated:localStore.markSyncEventFailed(eventId,message)};}catch(error){event.returnValue={ok:false,error:error?.message||'ثبت خطای همگام‌سازی ناموفق بود.'};}});
