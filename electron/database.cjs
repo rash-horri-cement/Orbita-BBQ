@@ -23,12 +23,18 @@ function createLocalStore(filePath) {
   const deviceId=getMeta.get('device_id')?.value||crypto.randomUUID(); putMeta.run('device_id',deviceId);
   const addEvent=db.prepare('INSERT INTO sync_outbox(event_id,device_id,event_type,aggregate_type,aggregate_id,payload,created_at) VALUES(?,?,?,?,?,?,?)');
   const writeTransaction=db.transaction(raw=>{validatePayload(raw);writeState.run(raw,new Date().toISOString());});
-  const enqueueOrderChanges=db.transaction((beforeRaw,afterRaw)=>{
+  const enqueueOrderChanges=(beforeRaw,afterRaw)=>{
     const before=beforeRaw?validatePayload(beforeRaw):{orders:[]},after=validatePayload(afterRaw);
     const oldMap=new Map((before.orders||[]).map(o=>[String(o.id),o])),newMap=new Map((after.orders||[]).map(o=>[String(o.id),o]));
     const now=new Date().toISOString();
     for(const [id,order] of newMap){const previous=oldMap.get(id);if(!previous||JSON.stringify(previous)!==JSON.stringify(order))addEvent.run(crypto.randomUUID(),deviceId,'order.upsert','order',id,JSON.stringify(order),now);}
     for(const [id,order] of oldMap){if(!newMap.has(id))addEvent.run(crypto.randomUUID(),deviceId,'order.delete','order',id,JSON.stringify({id:order.id}),now);}
+  };
+  const saveTransaction = db.transaction(raw => {
+    validatePayload(raw);
+    const previous = readState.get()?.payload || null;
+    enqueueOrderChanges(previous, raw);
+    writeState.run(raw, new Date().toISOString());
   });
   const queueInitialSync = db.transaction(() => {
     if (getMeta.get('initial_orders_queued')?.value === '1') return 0;
@@ -44,12 +50,12 @@ function createLocalStore(filePath) {
     putMeta.run('initial_orders_queued', '1');
     return count;
   });
-  const listPending=db.prepare('SELECT event_id AS eventId,device_id AS deviceId,event_type AS eventType,aggregate_type AS aggregateType,aggregate_id AS aggregateId,payload,created_at AS createdAt,attempts FROM sync_outbox WHERE delivered_at IS NULL ORDER BY created_at,event_id LIMIT ?');
+  const listPending=db.prepare('SELECT event_id AS eventId,device_id AS deviceId,event_type AS eventType,aggregate_type AS aggregateType,aggregate_id AS aggregateId,payload,created_at AS createdAt,attempts FROM sync_outbox WHERE delivered_at IS NULL ORDER BY rowid LIMIT ?');
   const markDelivered=db.prepare('UPDATE sync_outbox SET delivered_at=?,last_error=NULL WHERE event_id=? AND delivered_at IS NULL');
   const markFailed=db.prepare('UPDATE sync_outbox SET attempts=attempts+1,last_error=? WHERE event_id=? AND delivered_at IS NULL');
   return {
     load(rawFallback){let fallback=null;if(typeof rawFallback==='string'&&rawFallback.trim()){validatePayload(rawFallback);fallback=rawFallback;}const row=readState.get();if(row){validatePayload(row.payload);if(fallback!==null&&fallback!==row.payload){writeTransaction(fallback);return fallback;}return row.payload;}if(fallback!==null)writeTransaction(fallback);return fallback;},
-    save(raw){validatePayload(raw);const previous=readState.get()?.payload||null;enqueueOrderChanges(previous,raw);writeTransaction(raw);return true;},
+    save(raw){saveTransaction(raw);return true;},
     queueInitialSync(){return queueInitialSync();},
     getPendingSyncEvents(limit=50){const safeLimit=Math.max(1,Math.min(200,Math.floor(Number(limit)||50)));return{deviceId,events:listPending.all(safeLimit)};},
     markSyncEventDelivered(eventId){if(typeof eventId!=='string'||!eventId)return false;return markDelivered.run(new Date().toISOString(),eventId).changes===1;},
