@@ -57,3 +57,18 @@ Nested settings structures must be preserved as opaque JSON during the first mig
 ## Snapshot implementation
 
 The Electron main process exposes a narrow `orbita:backup-local-data` IPC. The renderer sends the raw localStorage JSON before startup normalization. The main process validates the JSON shape, writes atomically under Electron's `userData/backups` directory, and retains the newest 30 snapshots. The original `localStorage` record is not deleted or rewritten by this snapshot operation.
+
+## SQLite implementation status
+
+The Electron/Windows branch now has an initial local SQLite persistence layer:
+
+- Database file: `orbita-bbq.sqlite` under Electron's per-user `userData` directory.
+- Native driver: `better-sqlite3`, loaded lazily so failure to load the native module does not prevent the POS window from opening.
+- Initial schema stores the complete validated POS JSON document in a single transactional `app_state` row. This is intentionally a compatibility-first stage; it does not yet split orders, inventory, customers, and settings into relational tables.
+- At startup, the raw legacy localStorage snapshot is written to the automatic backup directory first. Only after a successful backup does the renderer request SQLite initialization/import.
+- Existing JSON is retained without narrowing its fields. If the browser-storage mirror differs from SQLite at startup, the mirror is treated as the recovery copy and reconciled into SQLite.
+- Each existing synchronous `save()` call writes the full JSON document to localStorage and then synchronously commits it to SQLite through a narrow preload IPC. If SQLite reports an error, the renderer disables the SQLite bridge for that session and continues with the localStorage copy.
+- Browser/PWA and current Android builds continue to use localStorage; this SQLite layer is currently Electron-only.
+- The CI workflow runs `npm run test:db` on both build runners. Tests cover first import, reopen, mirror recovery, invalid-write rejection, and preservation of receipt, kitchen, customer, inventory, and unknown fields.
+
+This stage is not yet online sync, PostgreSQL, or the owner mobile dashboard. It also still requires a real Windows install/startup/receipt-printer test before production use.
