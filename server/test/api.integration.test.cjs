@@ -24,6 +24,8 @@ async function freePort() {
 test('PostgreSQL API authenticates, persists idempotently and exposes read-only owner data', { skip: !databaseUrl, timeout: 30000 }, async t => {
   const pool = new Pool({ connectionString: databaseUrl });
   const deviceId = 'ci-device-' + crypto.randomUUID();
+  const otherDeviceId = 'ci-device-' + crypto.randomUUID();
+  const otherDeviceToken = crypto.randomBytes(32).toString('base64url');
   const port = await freePort();
   let child;
   try {
@@ -34,6 +36,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM sync_events');
     await pool.query('DELETE FROM devices');
     await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [deviceId, digest(deviceToken), 'CI test device']);
+    await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [otherDeviceId, digest(otherDeviceToken), 'CI second device']);
 
     child = spawn(process.execPath, ['src/server.cjs'], {
       cwd: path.join(__dirname, '..'),
@@ -84,9 +87,22 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(conflictBody.rejected.length, 1);
     assert.match(conflictBody.rejected[0].error, /محتوای متفاوت/);
 
+    const metadataConflict = { ...event, eventType: 'order.delete' };
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [metadataConflict] }) });
+    assert.equal((await response.json()).rejected.length, 1, 'same event ID with changed metadata must conflict');
+
     const mismatched = { ...event, eventId: crypto.randomUUID(), deviceId: 'another-device' };
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [mismatched] }) });
     assert.equal((await response.json()).rejected.length, 1);
+
+    const otherHeaders = { authorization: 'Bearer ' + otherDeviceToken, 'content-type': 'application/json' };
+    const takeover = { ...event, eventId: crypto.randomUUID(), deviceId: otherDeviceId, payload: { ...order, total: 999999 } };
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers: otherHeaders, body: JSON.stringify({ events: [takeover] }) });
+    assert.equal((await response.json()).rejected.length, 1, 'a second device must not take ownership of an existing order');
+
+    await pool.query('UPDATE devices SET revoked_at=now() WHERE device_id=$1', [deviceId]);
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [{ ...event, eventId: crypto.randomUUID() }] }) });
+    assert.equal(response.status, 401, 'revoked device credentials must stop working');
 
     response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { headers: { authorization: 'Bearer ' + ownerToken } });
     assert.equal(response.status, 200);
@@ -117,7 +133,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM audit_log').catch(() => {});
     await pool.query('DELETE FROM orders').catch(() => {});
     await pool.query('DELETE FROM sync_events').catch(() => {});
-    await pool.query('DELETE FROM devices WHERE device_id=$1', [deviceId]).catch(() => {});
+    await pool.query('DELETE FROM devices WHERE device_id IN ($1,$2)', [deviceId, otherDeviceId]).catch(() => {});
     await pool.end().catch(() => {});
   }
 });
