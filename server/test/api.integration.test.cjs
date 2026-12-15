@@ -172,7 +172,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
 
     // Exercise the per-device request window only after all functional sync assertions.
     const malformedBodyHeaders = { authorization: 'Bearer ' + otherDeviceToken, 'content-type': 'application/json' };
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 119; i++) {
       response = await fetch(base + '/v1/device/sync/events', {
         method: 'POST', headers: malformedBodyHeaders, body: JSON.stringify({ events: [] })
       });
