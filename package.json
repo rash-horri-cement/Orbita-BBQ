@@ -9,7 +9,8 @@
     "build:win": "npm run prepare:web && electron-builder --win nsis --publish never",
     "generate:icons": "node scripts/generate-icons.js",
     "test:db": "node --test tests/database.test.cjs",
-    "test:sync": "node --test tests/cloud-sync.test.cjs"
+    "test:sync": "node --test tests/cloud-sync.test.cjs",
+    "test:security": "node --test tests/security.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
