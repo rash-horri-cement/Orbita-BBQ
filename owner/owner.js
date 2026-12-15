@@ -29,7 +29,7 @@ $('loginForm').addEventListener('submit',async event=>{
     const now=new Date();$('toDate').value=localDate(now);$('fromDate').value=localDate(new Date(now.getFullYear(),now.getMonth(),1));
     await refreshDashboard();
     setMessage('dashboardMessage','ورود موفق؛ دسترسی شما فقط‌خواندنی است.','success');
-  }catch(error){ownerSession=null;setMessage('loginMessage',error.message,'error');}
+  }catch(error){ownerSession=null;$('ownerToken').value='';setMessage('loginMessage',error.message,'error');}
   finally{button.disabled=false;}
 });
 async function loadSummary(){
