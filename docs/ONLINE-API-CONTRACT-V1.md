@@ -38,6 +38,7 @@ Allowed event types in v1:
 - `order.upsert`: minimized order snapshot, preserving historical item names, quantities, prices, discounts, VAT, payment split and cancellation state. Customer names, phone numbers, member codes, customer IDs and free-text notes remain local and are excluded from cloud payloads.
 - `order.delete`: tombstone containing only the order ID. The server retains an audit record; deletion must not silently erase the financial audit trail.
 - `inventory.snapshot`: sanitized current stock list containing item ID, name, unit, stock and minimum stock. Cost/pricing data and customer details are not included.
+- `expense.snapshot`: sanitized expense list containing only expense ID, date and amount. Expense descriptions are kept local.
 
 Response:
 ```json
@@ -64,7 +65,7 @@ Rules:
 Exchanges the owner login token for a short-lived bearer session. The response includes an access token and a 30-minute expiry.
 
 ### GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
-Returns aggregate sales totals, receipt counts, cancelled receipt counts and payment-method totals for the requested period.
+Returns sales totals, receipt counts, cancelled receipt counts, payment-method totals, expenses and net total after expenses for the requested period.
 
 ### GET /v1/owner/inventory
 Returns current stock, minimum stock and low-stock indicators. Does not expose editing operations.
