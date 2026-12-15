@@ -1,7 +1,8 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
-const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
+const { createLocalStore } = require('./database.cjs');
+let localStore = null;
 function createWindow() {
   const win = new BrowserWindow({width:1440,icon:path.join(__dirname,'..','build','icon.ico'),height:940,minWidth:980,minHeight:680,show:false,autoHideMenuBar:true,backgroundColor:'#f2f5f7',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   win.loadFile(path.join(__dirname,'..','www','index.html'));
@@ -12,6 +13,19 @@ ipcMain.on('orbita:refocus',event=>{const win=BrowserWindow.fromWebContents(even
 ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
   catch(error){return{ok:false,error:error?.message||'خطا در دریافت فهرست چاپگرها.'};}
+});
+ipcMain.on('orbita:load-local-data',(event,rawFallback)=>{
+  try{
+    if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');
+    event.returnValue={ok:true,raw:localStore.load(rawFallback)};
+  }catch(error){event.returnValue={ok:false,error:error?.message||'خواندن پایگاه داده محلی ناموفق بود.'};}
+});
+ipcMain.on('orbita:save-local-data',(event,rawData)=>{
+  try{
+    if(!localStore)throw new Error('پایگاه داده محلی آماده نیست.');
+    localStore.save(rawData);
+    event.returnValue={ok:true};
+  }catch(error){event.returnValue={ok:false,error:error?.message||'ذخیره پایگاه داده محلی ناموفق بود.'};}
 });
 ipcMain.on('orbita:backup-local-data',(event,source)=>{
   try{
@@ -57,5 +71,5 @@ ipcMain.handle('orbita:print-receipt',async(event,printerName,receiptHtml)=>{
   }catch(error){return{ok:false,error:error?.message||'خطا در ساخت پنجره چاپ یا ارتباط با چاپگر.'};}
   finally{if(printWin&&!printWin.isDestroyed())printWin.close();}
 });
-app.whenReady().then(()=>{createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});});
+app.whenReady().then(()=>{try{localStore=createLocalStore(path.join(app.getPath('userData'),'orbita-bbq.sqlite'));}catch(error){console.error('Orbita SQLite initialization failed:',error);}createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)createWindow();});});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
