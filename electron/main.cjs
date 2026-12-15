@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 function createWindow() {
   const win = new BrowserWindow({width:1440,icon:path.join(__dirname,'..','build','icon.ico'),height:940,minWidth:980,minHeight:680,show:false,autoHideMenuBar:true,backgroundColor:'#f2f5f7',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   win.loadFile(path.join(__dirname,'..','www','index.html'));
@@ -12,22 +13,22 @@ ipcMain.handle('orbita:get-printers',async event=>{
   try{const win=BrowserWindow.fromWebContents(event.sender);if(!win||win.isDestroyed())return{ok:false,error:'پنجره برنامه در دسترس نیست.'};const printers=physicalPrinters(await win.webContents.getPrintersAsync()).map(p=>({name:p.name,isDefault:!!p.isDefault,status:p.status}));return printers.length?{ok:true,printers}:{ok:false,error:'هیچ چاپگر فیزیکی پیدا نشد. چاپگر حرارتی را در ویندوز نصب و روشن کنید.'};}
   catch(error){return{ok:false,error:error?.message||'خطا در دریافت فهرست چاپگرها.'};}
 });
-ipcMain.handle('orbita:backup-local-data',async(event,rawData)=>{
+ipcMain.on('orbita:backup-local-data',(event,source)=>{
   try{
-    if(typeof rawData!=='string'||!rawData.trim()||rawData.length>20*1024*1024)return{ok:false,error:'داده پشتیبان خالی یا بیش از حد بزرگ است.'};
-    const parsed=JSON.parse(rawData);
-    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Array.isArray(parsed.menu)||!Array.isArray(parsed.orders)||!Array.isArray(parsed.expenses)||!parsed.settings||typeof parsed.settings!=='object')return{ok:false,error:'ساختار اطلاعات محلی برای پشتیبان‌گیری معتبر نیست.'};
+    if(typeof source!=='string'||!source.trim()||source.length>10*1024*1024)throw new Error('داده پشتیبان خالی یا بیش از حد بزرگ است.');
+    const parsed=JSON.parse(source);
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Array.isArray(parsed.menu)||!Array.isArray(parsed.orders)||!Array.isArray(parsed.expenses)||!parsed.settings||typeof parsed.settings!=='object')throw new Error('ساختار اطلاعات محلی برای پشتیبان‌گیری معتبر نیست.');
     const dir=path.join(app.getPath('userData'),'backups');
-    await fs.mkdir(dir,{recursive:true});
+    fsSync.mkdirSync(dir,{recursive:true});
     const stamp=new Date().toISOString().replace(/[:.]/g,'-');
     const file=path.join(dir,'orbita-bbq-local-'+stamp+'.json');
     const temp=file+'.tmp';
-    await fs.writeFile(temp,rawData,{encoding:'utf8',flag:'wx'});
-    await fs.rename(temp,file);
-    const entries=(await fs.readdir(dir)).filter(name=>/^orbita-bbq-local-.*\.json$/.test(name)).sort().reverse();
-    await Promise.all(entries.slice(30).map(name=>fs.unlink(path.join(dir,name)).catch(()=>{})));
-    return{ok:true,fileName:path.basename(file),directory:dir};
-  }catch(error){return{ok:false,error:error?.message||'ساخت نسخه پشتیبان ناموفق بود.'};}
+    fsSync.writeFileSync(temp,source,{encoding:'utf8',flag:'wx'});
+    fsSync.renameSync(temp,file);
+    const entries=fsSync.readdirSync(dir).filter(name=>/^orbita-bbq-local-.*\.json$/.test(name)).sort().reverse();
+    for(const name of entries.slice(30)){try{fsSync.unlinkSync(path.join(dir,name));}catch{}}
+    event.returnValue={ok:true,fileName:path.basename(file),directory:dir};
+  }catch(error){event.returnValue={ok:false,error:error?.message||'ساخت نسخه پشتیبان ناموفق بود.'};}
 });
 ipcMain.handle('orbita:print-receipt',async(event,printerName,receiptHtml)=>{
   const parent=BrowserWindow.fromWebContents(event.sender);
