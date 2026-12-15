@@ -162,7 +162,7 @@ test('cloud order snapshots omit customer identity and free-text notes', () => w
   store.close();
 }));
 
-test('queues expense snapshots without transmitting expense descriptions', () => withStore(file => {
+test('queues expense snapshots without transmitting expense descriptions', () => withStore((file, openStore) => {
   const store = openStore();
   store.load(fixture({ expenses: [] }));
   store.save(fixture({ expenses: [{ id: 9, name: 'هزینه خصوصی', amount: 125000, createdAt: '2026-12-15T12:00:00.000Z' }] }));
