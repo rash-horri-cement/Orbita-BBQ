@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('orbitaPrinter', {
   getPrinters: () => ipcRenderer.invoke('orbita:get-printers'),
   configureCloudSync: (config) => ipcRenderer.invoke('orbita:configure-cloud-sync', config),
   getCloudSyncStatus: () => ipcRenderer.invoke('orbita:get-cloud-sync-status'),
+  syncNow: () => ipcRenderer.invoke('orbita:sync-now'),
   backupLocalData: (rawData) => ipcRenderer.sendSync('orbita:backup-local-data', rawData),
   loadLocalData: (rawFallback) => ipcRenderer.sendSync('orbita:load-local-data', rawFallback),
   saveLocalData: (rawData) => ipcRenderer.sendSync('orbita:save-local-data', rawData),
