@@ -119,11 +119,12 @@ test('queues historical orders once when initial cloud pairing is explicitly sta
   store.load(fixture({ orders: [{ id: 11, total: 100 }, { id: 12, total: 200 }] }));
   try {
     assert.equal(store.getPendingSyncEvents().events.length, 0);
-    assert.equal(store.queueInitialSync(), 3);
+    assert.equal(store.queueInitialSync(), 4);
     assert.equal(store.queueInitialSync(), 0);
     const pending = store.getPendingSyncEvents().events;
     assert.deepEqual(pending.filter(event => event.eventType === 'order.upsert').map(event => event.aggregateId).sort(), ['11', '12']);
     assert.equal(pending.filter(event => event.eventType === 'inventory.snapshot').length, 1);
+    assert.equal(pending.filter(event => event.eventType === 'expense.snapshot').length, 1);
   } finally { store.close(); }
 }));
 
@@ -158,5 +159,16 @@ test('cloud order snapshots omit customer identity and free-text notes', () => w
   assert.equal(snapshot.memberCode, undefined);
   assert.equal(snapshot.note, undefined);
   assert.deepEqual(snapshot.items, [{ id: 1, name: 'کوبیده', category: 'کباب', price: 50000, qty: 1 }]);
+  store.close();
+}));
+
+test('queues expense snapshots without transmitting expense descriptions', () => withStore(file => {
+  const store = openStore();
+  store.load(fixture({ expenses: [] }));
+  store.save(fixture({ expenses: [{ id: 9, name: 'هزینه خصوصی', amount: 125000, createdAt: '2026-12-15T12:00:00.000Z' }] }));
+  const event = store.getPendingSyncEvents().events.find(item => item.eventType === 'expense.snapshot');
+  assert.ok(event);
+  assert.deepEqual(JSON.parse(event.payload), { items: [{ id: '9', createdAt: '2026-12-15T12:00:00.000Z', amount: 125000 }] });
+  assert.equal(event.payload.includes('هزینه خصوصی'), false);
   store.close();
 }));
