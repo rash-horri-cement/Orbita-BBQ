@@ -134,3 +134,24 @@ test('queues a sanitized inventory snapshot when stock changes', () => withStore
   assert.equal(JSON.stringify(JSON.parse(event.payload)).includes('900000'), false, 'inventory cost is not sent to owner stock view');
   store.close();
 }));
+
+test('cloud order snapshots omit customer identity and free-text notes', () => withStore(file => {
+  const store = createLocalStore(file);
+  store.load(fixture({ orders: [] }));
+  const privateOrder = {
+    id: 880, createdAt: '2026-12-15T11:00:00.000Z', total: 50000,
+    customerId: 'C-PRIVATE', customerName: 'نام محرمانه', customerPhone: '09120000000',
+    memberCode: 'ORB123', note: 'یادداشت خصوصی',
+    items: [{ id: 1, name: 'کوبیده', category: 'کباب', price: 50000, qty: 1, recipe: [{ inventoryId: 'I1' }] }]
+  };
+  store.save(fixture({ orders: [privateOrder] }));
+  const event = store.getPendingSyncEvents().events.find(item => item.eventType === 'order.upsert');
+  const snapshot = JSON.parse(event.payload);
+  assert.equal(snapshot.customerName, undefined);
+  assert.equal(snapshot.customerPhone, undefined);
+  assert.equal(snapshot.customerId, undefined);
+  assert.equal(snapshot.memberCode, undefined);
+  assert.equal(snapshot.note, undefined);
+  assert.deepEqual(snapshot.items, [{ id: 1, name: 'کوبیده', category: 'کباب', price: 50000, qty: 1 }]);
+  store.close();
+}));
