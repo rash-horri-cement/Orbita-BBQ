@@ -36,6 +36,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM orders');
     await pool.query('DELETE FROM sync_events');
     await pool.query('DELETE FROM inventory_snapshots');
+    await pool.query('DELETE FROM expense_snapshots');
     await pool.query('DELETE FROM devices');
     await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [deviceId, digest(deviceToken), 'CI test device']);
     await pool.query('INSERT INTO devices(device_id,token_sha256,label) VALUES($1,$2,$3)', [otherDeviceId, digest(otherDeviceToken), 'CI second device']);
@@ -128,6 +129,8 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(summary.gross_total, '250000');
     assert.equal(summary.cash_total, '50000');
     assert.equal(summary.card_total, '200000');
+    assert.equal(summary.expense_total, '40000');
+    assert.equal(summary.net_total, '210000');
 
     const inventoryEventId = crypto.randomUUID();
     const inventoryEvent = {
@@ -144,6 +147,15 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(inventory.available, true);
     assert.equal(inventory.items[0].stock, 12);
     assert.equal(inventory.items[0].min, 3);
+
+    const expenseEventId = crypto.randomUUID();
+    const expenseEvent = {
+      eventId: expenseEventId, deviceId, eventType: 'expense.snapshot',
+      aggregateType: 'expense', aggregateId: 'current', createdAt: new Date().toISOString(),
+      payload: { items: [{ id: 'E-1', createdAt: new Date().toISOString(), amount: 40000 }] }
+    };
+    response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [expenseEvent] }) });
+    assert.deepEqual(await response.json(), { accepted: [expenseEventId], duplicates: [], rejected: [] });
 
     await pool.query('UPDATE devices SET revoked_at=now() WHERE device_id=$1', [deviceId]);
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [{ ...event, eventId: crypto.randomUUID() }] }) });
@@ -166,6 +178,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     await pool.query('DELETE FROM orders').catch(() => {});
     await pool.query('DELETE FROM sync_events').catch(() => {});
     await pool.query('DELETE FROM inventory_snapshots').catch(() => {});
+    await pool.query('DELETE FROM expense_snapshots').catch(() => {});
     await pool.query('DELETE FROM devices WHERE device_id IN ($1,$2)', [deviceId, otherDeviceId]).catch(() => {});
     await pool.end().catch(() => {});
   }
