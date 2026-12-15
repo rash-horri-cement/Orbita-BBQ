@@ -4,8 +4,8 @@ This service is an initial implementation of the v1 device-event receiver. It is
 
 ## Requirements
 
-- Node.js 20+
-- PostgreSQL 15+
+- Node.js 22
+- PostgreSQL 16
 - A dedicated PostgreSQL database and least-privilege database role
 
 ## Setup
@@ -29,8 +29,8 @@ The raw token is shown once. Store it in a password manager and provide it to th
 
 - `GET /health/live`: process liveness.
 - `GET /health/ready`: database connectivity.
-- `POST /v1/device/sync/events`: authenticated device; max 50 events; idempotency by UUID; partial acceptance.
-- `POST /v1/owner/session`: exchanges the owner login token for a 30-minute signed session; login is rate-limited.
+- `POST /v1/device/sync/events`: authenticated device; max 50 events per batch; max 120 requests per device per minute; idempotency by UUID; partial acceptance.
+- `POST /v1/owner/session`: exchanges the owner login token for a 30-minute signed session; five failed attempts per IP per 15 minutes are allowed.
 - `GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`: read-only owner summary; requires the short-lived session.
 - `GET /v1/owner/inventory`: returns the latest sanitized stock snapshot after the POS has synchronized it.
 
