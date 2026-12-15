@@ -14,6 +14,13 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10, idl
 function sha256(value) {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 }
+function canonicalJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
 function safeEqualHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
@@ -77,9 +84,9 @@ function validEvent(e, deviceId) {
 async function saveEvent(client, deviceId, e) {
   const payloadText = JSON.stringify(e.payload);
   // The idempotency fingerprint covers event metadata as well as payload.
-  const eventFingerprint = sha256(JSON.stringify({
+  const eventFingerprint = sha256(canonicalJson({
     deviceId, eventType: e.eventType, aggregateType: e.aggregateType,
-    aggregateId: e.aggregateId, createdAt: e.createdAt || null, payload: e.payload
+    aggregateId: e.aggregateId, payload: e.payload
   }));
   const old = await client.query('SELECT payload_sha256 FROM sync_events WHERE event_id=$1', [e.eventId]);
   if (old.rowCount) return old.rows[0].payload_sha256 === eventFingerprint ? 'duplicate' : 'conflict';
