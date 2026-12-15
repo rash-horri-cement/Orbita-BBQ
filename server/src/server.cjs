@@ -144,11 +144,14 @@ async function handle(req, res) {
       try {
         const result = await pool.query(
           `SELECT COUNT(*)::int AS receipt_count,
+             COUNT(*) FILTER (WHERE NOT COALESCE((snapshot->>'cancelled')::boolean,false))::int AS active_receipt_count,
              COUNT(*) FILTER (WHERE COALESCE((snapshot->>'cancelled')::boolean,false))::int AS cancelled_count,
-             COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'total')::numeric,0) END),0)::text AS gross_total
+             COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'total')::numeric,0) END),0)::text AS gross_total,
+             COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'cashAmount')::numeric,CASE WHEN snapshot->>'payment'='نقدی' THEN COALESCE((snapshot->>'total')::numeric,0) ELSE 0 END) END),0)::text AS cash_total,
+             COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'cardAmount')::numeric,CASE WHEN snapshot->>'payment'='کارت‌خوان' THEN COALESCE((snapshot->>'total')::numeric,0) ELSE 0 END) END),0)::text AS card_total
            FROM orders WHERE deleted_at IS NULL
-           AND COALESCE(snapshot->>'date',snapshot->>'createdAt',snapshot->>'timestamp','') >= $1
-           AND COALESCE(snapshot->>'date',snapshot->>'createdAt',snapshot->>'timestamp','') < ($2::date + interval '1 day')::text`,
+           AND (snapshot->>'createdAt')::timestamptz >= $1::date
+           AND (snapshot->>'createdAt')::timestamptz < ($2::date + interval '1 day')`,
           [from, to]
         );
         return json(res, 200, result.rows[0]);
