@@ -29,11 +29,25 @@ function createLocalStore(filePath) {
       stock: Number(item.stock) || 0, min: Number(item.min) || 0
     }))
   });
+  const orderSnapshot = order => {
+    const allowed = ['id','createdAt','orderType','subtotal','manualDiscount','manualDiscountPercent',
+      'memberDiscount','pointsDiscount','pointsRedeemed','pointsEarned','discount','vatEnabled',
+      'vatAmount','total','payment','cashAmount','cardAmount','cancelled','cancelledAt',
+      'inventoryApplied','inventoryConsumption'];
+    const snapshot = {};
+    for (const key of allowed) if (Object.prototype.hasOwnProperty.call(order, key)) snapshot[key] = order[key];
+    snapshot.items = (Array.isArray(order.items) ? order.items : []).map(item => {
+      const line = {};
+      for (const key of ['id','name','category','price','qty']) if (Object.prototype.hasOwnProperty.call(item, key)) line[key] = item[key];
+      return line;
+    });
+    return snapshot;
+  };
   const enqueueOrderChanges=(beforeRaw,afterRaw)=>{
     const before=beforeRaw?validatePayload(beforeRaw):{orders:[],inventory:[]},after=validatePayload(afterRaw);
     const oldMap=new Map((before.orders||[]).map(o=>[String(o.id),o])),newMap=new Map((after.orders||[]).map(o=>[String(o.id),o]));
     const now=new Date().toISOString();
-    for(const [id,order] of newMap){const previous=oldMap.get(id);if(!previous||JSON.stringify(previous)!==JSON.stringify(order))addEvent.run(crypto.randomUUID(),deviceId,'order.upsert','order',id,JSON.stringify(order),now);}
+    for(const [id,order] of newMap){const previous=oldMap.get(id);if(!previous||JSON.stringify(previous)!==JSON.stringify(order))addEvent.run(crypto.randomUUID(),deviceId,'order.upsert','order',id,JSON.stringify(orderSnapshot(order)),now);}
     for(const [id,order] of oldMap){if(!newMap.has(id))addEvent.run(crypto.randomUUID(),deviceId,'order.delete','order',id,JSON.stringify({id:order.id}),now);}
     const oldInventory=JSON.stringify(inventorySnapshot(before)),newInventory=JSON.stringify(inventorySnapshot(after));
     if(oldInventory!==newInventory)addEvent.run(crypto.randomUUID(),deviceId,'inventory.snapshot','inventory','current',newInventory,now);
@@ -52,7 +66,7 @@ function createLocalStore(filePath) {
     const now = new Date().toISOString();
     let count = 0;
     for (const order of state.orders || []) {
-      addEvent.run(crypto.randomUUID(), deviceId, 'order.upsert', 'order', String(order.id), JSON.stringify(order), now);
+      addEvent.run(crypto.randomUUID(), deviceId, 'order.upsert', 'order', String(order.id), JSON.stringify(orderSnapshot(order)), now);
       count++;
     }
     const snapshot = inventorySnapshot(state);
