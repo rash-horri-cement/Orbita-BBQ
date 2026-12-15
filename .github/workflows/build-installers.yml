@@ -14,6 +14,7 @@ on:
       - "capacitor.config.json"
       - "electron/**"
       - "server/**"
+      - "owner/**"
       - "tests/**"
       - "scripts/**"
       - ".github/workflows/build-installers.yml"
@@ -37,8 +38,11 @@ jobs:
         run: npm run test:db
       - name: Test offline-first sync transport
         run: npm run test:sync
-      - name: Validate online API syntax
-        run: node --check server/src/server.cjs
+      - name: Validate online API and owner panel syntax
+        run: |
+          node --check server/src/server.cjs
+          node --check owner/owner.js
+          node --check owner/sw.js
       - name: Prepare app assets
         run: npm run prepare:web
       - name: Create Android project
