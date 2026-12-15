@@ -56,12 +56,23 @@ function validEvent(e, deviceId) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return 'ساختار رویداد معتبر نیست.';
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(e.eventId || '')) return 'شناسه رویداد معتبر نیست.';
   if (e.deviceId !== deviceId) return 'شناسه دستگاه با حساب احراز هویت‌شده مطابقت ندارد.';
-  if (e.aggregateType !== 'order' || !['order.upsert', 'order.delete'].includes(e.eventType)) return 'نوع رویداد پشتیبانی نمی‌شود.';
-  if (typeof e.aggregateId !== 'string' || !e.aggregateId || e.aggregateId.length > 100) return 'شناسه سفارش معتبر نیست.';
-  if (!e.payload || typeof e.payload !== 'object' || Array.isArray(e.payload)) return 'اطلاعات سفارش معتبر نیست.';
-  if (e.eventType === 'order.upsert' && String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
-  if (e.eventType === 'order.delete' && String(e.payload.id) !== e.aggregateId) return 'شناسه حذف سفارش معتبر نیست.';
-  return null;
+  if (typeof e.aggregateId !== 'string' || !e.aggregateId || e.aggregateId.length > 100) return 'شناسه داده معتبر نیست.';
+  if (!e.payload || typeof e.payload !== 'object' || Array.isArray(e.payload)) return 'محتوای رویداد معتبر نیست.';
+  if (e.aggregateType === 'order' && ['order.upsert', 'order.delete'].includes(e.eventType)) {
+    if (e.eventType === 'order.upsert' && String(e.payload.id) !== e.aggregateId) return 'شناسه سفارش با محتوای رویداد یکسان نیست.';
+    if (e.eventType === 'order.delete' && String(e.payload.id) !== e.aggregateId) return 'شناسه حذف سفارش معتبر نیست.';
+    return null;
+  }
+  if (e.aggregateType === 'inventory' && e.eventType === 'inventory.snapshot') {
+    if (e.aggregateId !== 'current' || !Array.isArray(e.payload.items) || e.payload.items.length > 10000) return 'تصویر موجودی معتبر نیست.';
+    for (const item of e.payload.items) {
+      if (!item || typeof item !== 'object' || !String(item.id || '') || !String(item.name || '') ||
+          !Number.isFinite(Number(item.stock)) || Number(item.stock) < 0 ||
+          !Number.isFinite(Number(item.min)) || Number(item.min) < 0) return 'یکی از اقلام موجودی معتبر نیست.';
+    }
+    return null;
+  }
+  return 'نوع رویداد پشتیبانی نمی‌شود.';
 }
 async function saveEvent(client, deviceId, e) {
   const payloadText = JSON.stringify(e.payload);
@@ -79,7 +90,12 @@ async function saveEvent(client, deviceId, e) {
     [e.eventId, deviceId, e.eventType, e.aggregateType, e.aggregateId, payloadText, eventFingerprint,
      e.createdAt && !Number.isNaN(Date.parse(e.createdAt)) ? new Date(e.createdAt).toISOString() : null]
   );
-  if (e.eventType === 'order.upsert') {
+  if (e.eventType === 'inventory.snapshot') {
+    await client.query(
+      'INSERT INTO inventory_snapshots(snapshot_id,device_id,payload) VALUES($1,$2,$3::jsonb)',
+      [e.eventId, deviceId, payloadText]
+    );
+  } else if (e.eventType === 'order.upsert') {
     const saved = await client.query(
       `INSERT INTO orders(order_id,device_id,snapshot,deleted_at,updated_at)
        VALUES($1,$2,$3::jsonb,NULL,now())
@@ -180,7 +196,13 @@ async function handle(req, res) {
       } catch { return json(res, 503, { error: 'گزارش در حال حاضر آماده نیست.' }); }
     }
     if (url.pathname === '/v1/owner/inventory') {
-      return json(res, 200, { items: [], available: false, message: 'همگام‌سازی موجودی هنوز در نسخه اول صندوق پیاده‌سازی نشده است.' });
+      try {
+        const result = await pool.query('SELECT payload,received_at FROM inventory_snapshots ORDER BY received_at DESC LIMIT 1');
+        if (!result.rowCount) return json(res, 200, { items: [], available: false, message: 'هنوز تصویر موجودی از صندوق دریافت نشده است.' });
+        return json(res, 200, { ...result.rows[0].payload, available: true, updatedAt: result.rows[0].received_at });
+      } catch {
+        return json(res, 503, { error: 'دریافت موجودی در حال حاضر ممکن نیست.' });
+      }
     }
     return json(res, 404, { error: 'مسیر پیدا نشد.' });
   }
