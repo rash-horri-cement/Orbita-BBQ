@@ -88,8 +88,17 @@ async function saveEvent(client, deviceId, e) {
     deviceId, eventType: e.eventType, aggregateType: e.aggregateType,
     aggregateId: e.aggregateId, payload: e.payload
   }));
-  const old = await client.query('SELECT payload_sha256 FROM sync_events WHERE event_id=$1', [e.eventId]);
-  if (old.rowCount) return old.rows[0].payload_sha256 === eventFingerprint ? 'duplicate' : 'conflict';
+  const old = await client.query(
+    'SELECT device_id,event_type,aggregate_type,aggregate_id,payload FROM sync_events WHERE event_id=$1',
+    [e.eventId]
+  );
+  if (old.rowCount) {
+    const row = old.rows[0];
+    const same = row.device_id === deviceId && row.event_type === e.eventType &&
+      row.aggregate_type === e.aggregateType && row.aggregate_id === e.aggregateId &&
+      canonicalJson(row.payload) === canonicalJson(e.payload);
+    return same ? 'duplicate' : 'conflict';
+  }
 
   await client.query(
     `INSERT INTO sync_events(event_id,device_id,event_type,aggregate_type,aggregate_id,payload,payload_sha256,client_created_at)
