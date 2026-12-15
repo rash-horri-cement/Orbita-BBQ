@@ -45,3 +45,6 @@ Owner access is read-only at the HTTP method and route layer. There are no owner
 - Put the service behind HTTPS reverse proxy; bind the app to localhost on a VPS. Never open port 8080 publicly.
 - Add rate limiting, credential rotation/revocation tooling, encrypted off-host backups and restore drills before real data.
 - Run automated API integration tests against a disposable PostgreSQL instance before deployment.
+
+
+Before purchasing the VPS or connecting production data, follow [`docs/ONLINE-GO-LIVE-CHECKLIST.md`](../docs/ONLINE-GO-LIVE-CHECKLIST.md). The purchase gate includes real laptop, Atom Z80 and owner-phone checks; passing CI alone is not sufficient.
