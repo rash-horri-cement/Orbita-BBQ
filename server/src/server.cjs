@@ -65,28 +65,41 @@ function validEvent(e, deviceId) {
 }
 async function saveEvent(client, deviceId, e) {
   const payloadText = JSON.stringify(e.payload);
-  const digest = sha256(payloadText);
+  // The idempotency fingerprint covers event metadata as well as payload.
+  const eventFingerprint = sha256(JSON.stringify({
+    deviceId, eventType: e.eventType, aggregateType: e.aggregateType,
+    aggregateId: e.aggregateId, createdAt: e.createdAt || null, payload: e.payload
+  }));
   const old = await client.query('SELECT payload_sha256 FROM sync_events WHERE event_id=$1', [e.eventId]);
-  if (old.rowCount) return old.rows[0].payload_sha256 === digest ? 'duplicate' : 'conflict';
+  if (old.rowCount) return old.rows[0].payload_sha256 === eventFingerprint ? 'duplicate' : 'conflict';
 
   await client.query(
     `INSERT INTO sync_events(event_id,device_id,event_type,aggregate_type,aggregate_id,payload,payload_sha256,client_created_at)
      VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`,
-    [e.eventId, deviceId, e.eventType, e.aggregateType, e.aggregateId, payloadText, digest,
+    [e.eventId, deviceId, e.eventType, e.aggregateType, e.aggregateId, payloadText, eventFingerprint,
      e.createdAt && !Number.isNaN(Date.parse(e.createdAt)) ? new Date(e.createdAt).toISOString() : null]
   );
   if (e.eventType === 'order.upsert') {
-    await client.query(
+    const saved = await client.query(
       `INSERT INTO orders(order_id,device_id,snapshot,deleted_at,updated_at)
        VALUES($1,$2,$3::jsonb,NULL,now())
-       ON CONFLICT(order_id) DO UPDATE SET device_id=EXCLUDED.device_id,snapshot=EXCLUDED.snapshot,deleted_at=NULL,updated_at=now()`,
+       ON CONFLICT(order_id) DO UPDATE SET snapshot=EXCLUDED.snapshot,deleted_at=NULL,updated_at=now()
+       WHERE orders.device_id=EXCLUDED.device_id`,
       [e.aggregateId, deviceId, payloadText]
     );
+    if (saved.rowCount !== 1) throw new Error('order ownership conflict');
   } else {
-    await client.query(
-      'UPDATE orders SET deleted_at=now(),updated_at=now() WHERE order_id=$1',
-      [e.aggregateId]
-    );
+    const existing = await client.query('SELECT device_id FROM orders WHERE order_id=$1 FOR UPDATE', [e.aggregateId]);
+    if (existing.rowCount && existing.rows[0].device_id !== deviceId) throw new Error('order ownership conflict');
+    if (existing.rowCount) {
+      await client.query('UPDATE orders SET deleted_at=now(),updated_at=now() WHERE order_id=$1 AND device_id=$2', [e.aggregateId, deviceId]);
+    } else {
+      // Preserve a tombstone even if a delete arrives before the first snapshot.
+      await client.query(
+        'INSERT INTO orders(order_id,device_id,snapshot,deleted_at,updated_at) VALUES($1,$2,$3::jsonb,now(),now())',
+        [e.aggregateId, deviceId, payloadText]
+      );
+    }
   }
   await client.query(
     'INSERT INTO audit_log(device_id,action,subject_id,detail) VALUES($1,$2,$3,$4::jsonb)',
@@ -150,8 +163,12 @@ async function handle(req, res) {
              COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'cashAmount')::numeric,CASE WHEN snapshot->>'payment'='نقدی' THEN COALESCE((snapshot->>'total')::numeric,0) ELSE 0 END) END),0)::text AS cash_total,
              COALESCE(SUM(CASE WHEN COALESCE((snapshot->>'cancelled')::boolean,false) THEN 0 ELSE COALESCE((snapshot->>'cardAmount')::numeric,CASE WHEN snapshot->>'payment'='کارت‌خوان' THEN COALESCE((snapshot->>'total')::numeric,0) ELSE 0 END) END),0)::text AS card_total
            FROM orders WHERE deleted_at IS NULL
-           AND (snapshot->>'createdAt')::timestamptz >= $1::date
-           AND (snapshot->>'createdAt')::timestamptz < ($2::date + interval '1 day')`,
+           AND CASE
+             WHEN pg_input_is_valid(snapshot->>'createdAt', 'timestamp with time zone')
+             THEN (snapshot->>'createdAt')::timestamptz >= $1::date
+               AND (snapshot->>'createdAt')::timestamptz < ($2::date + interval '1 day')
+             ELSE false
+           END`,
           [from, to]
         );
         return json(res, 200, result.rows[0]);
