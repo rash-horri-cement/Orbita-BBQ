@@ -10,6 +10,7 @@ const { Pool } = require('pg');
 
 const databaseUrl = process.env.DATABASE_URL;
 const ownerToken = crypto.randomBytes(32).toString('base64url');
+const ownerSessionSecret = crypto.randomBytes(48).toString('base64url');
 const deviceToken = crypto.randomBytes(32).toString('base64url');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 
@@ -41,7 +42,7 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
 
     child = spawn(process.execPath, ['src/server.cjs'], {
       cwd: path.join(__dirname, '..'),
-      env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: databaseUrl, OWNER_TOKEN_SHA256: digest(ownerToken) },
+      env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DATABASE_URL: databaseUrl, OWNER_TOKEN_SHA256: digest(ownerToken), OWNER_SESSION_SECRET: ownerSessionSecret },
       stdio: 'inherit'
     });
     const base = 'http://127.0.0.1:' + port;
@@ -106,6 +107,24 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     assert.equal(response.status, 401, 'revoked device credentials must stop working');
 
     response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { headers: { authorization: 'Bearer ' + ownerToken } });
+    assert.equal(response.status, 401, 'the long-lived owner secret must not be accepted as an API session');
+
+    response = await fetch(base + '/v1/owner/session', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerToken: 'incorrect-owner-secret' })
+    });
+    assert.equal(response.status, 401);
+
+    response = await fetch(base + '/v1/owner/session', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerToken })
+    });
+    assert.equal(response.status, 200);
+    const session = await response.json();
+    assert.equal(session.expiresIn, 1800);
+    const ownerHeaders = { authorization: 'Bearer ' + session.accessToken };
+
+    response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { headers: ownerHeaders });
     assert.equal(response.status, 200);
     const summary = await response.json();
     assert.equal(summary.receipt_count, 1);
@@ -123,17 +142,17 @@ test('PostgreSQL API authenticates, persists idempotently and exposes read-only 
     response = await fetch(base + '/v1/device/sync/events', { method: 'POST', headers, body: JSON.stringify({ events: [inventoryEvent] }) });
     assert.deepEqual(await response.json(), { accepted: [inventoryEventId], duplicates: [], rejected: [] });
 
-    response = await fetch(base + '/v1/owner/inventory', { headers: { authorization: 'Bearer ' + ownerToken } });
+    response = await fetch(base + '/v1/owner/inventory', { headers: ownerHeaders });
     assert.equal(response.status, 200);
     const inventory = await response.json();
     assert.equal(inventory.available, true);
     assert.equal(inventory.items[0].stock, 12);
     assert.equal(inventory.items[0].min, 3);
 
-    response = await fetch(base + '/v1/owner/summary?from=bad&to=2026-12-31', { headers: { authorization: 'Bearer ' + ownerToken } });
+    response = await fetch(base + '/v1/owner/summary?from=bad&to=2026-12-31', { headers: ownerHeaders });
     assert.equal(response.status, 400);
 
-    response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { method: 'POST', headers: { authorization: 'Bearer ' + ownerToken } });
+    response = await fetch(base + '/v1/owner/summary?from=2026-01-01&to=2099-12-31', { method: 'POST', headers: ownerHeaders });
     assert.equal(response.status, 404);
   } finally {
     if (child && child.exitCode === null) {
