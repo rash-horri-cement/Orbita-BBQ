@@ -8,6 +8,9 @@ const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '127.0.0.1';
+const BUSINESS_TIMEZONE = process.env.BUSINESS_TIMEZONE || 'Asia/Tehran';
+try { new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TIMEZONE }); }
+catch { throw new Error('BUSINESS_TIMEZONE must be a valid IANA timezone.'); }
 const MAX_BODY = 1024 * 1024;
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured before starting Orbita BBQ API.');
 if (!/^[a-f0-9]{64}$/i.test(process.env.OWNER_TOKEN_SHA256 || '')) throw new Error('OWNER_TOKEN_SHA256 must be a SHA-256 hex digest.');
@@ -288,25 +291,29 @@ async function handle(req, res) {
            FROM orders WHERE deleted_at IS NULL
            AND CASE
              WHEN pg_input_is_valid(snapshot->>'createdAt', 'timestamp with time zone')
-             THEN (snapshot->>'createdAt')::timestamptz >= $1::date
-               AND (snapshot->>'createdAt')::timestamptz < ($2::date + interval '1 day')
+             THEN (snapshot->>'createdAt')::timestamptz >= ($1::date::timestamp AT TIME ZONE $3)
+               AND (snapshot->>'createdAt')::timestamptz < (($2::date + interval '1 day')::timestamp AT TIME ZONE $3)
              ELSE false
            END`,
-          [from, to]
+          [from, to, BUSINESS_TIMEZONE]
         );
-        const expenseResult = await pool.query('SELECT payload FROM expense_snapshots ORDER BY received_at DESC LIMIT 1');
-        const rangeStart = Date.parse(from + 'T00:00:00.000Z');
-        const rangeEnd = Date.parse(to + 'T00:00:00.000Z') + 86400000;
-        let expenseTotal = 0n;
-        for (const item of expenseResult.rows[0]?.payload?.items || []) {
-          const expenseDate = Date.parse(item.createdAt || '');
-          if (Number.isFinite(expenseDate) && expenseDate >= rangeStart && expenseDate < rangeEnd) {
-            expenseTotal += BigInt(item.amount);
-          }
-        }
-        const expenseTotalText = expenseTotal.toString();
-        const netTotalText = (BigInt(result.rows[0].gross_total) - expenseTotal).toString();
-        return json(res, 200, { ...result.rows[0], expense_total: expenseTotalText, net_total: netTotalText });
+        const expenseResult = await pool.query(
+          `SELECT COALESCE(SUM((item->>'amount')::numeric),0)::text AS expense_total
+           FROM (SELECT payload FROM expense_snapshots ORDER BY received_at DESC LIMIT 1) latest
+           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(latest.payload->'items','[]'::jsonb)) AS entries(item)
+           WHERE CASE
+             WHEN pg_input_is_valid(item->>'createdAt', 'timestamp with time zone')
+             THEN (item->>'createdAt')::timestamptz >= ($1::date::timestamp AT TIME ZONE $3)
+               AND (item->>'createdAt')::timestamptz < (($2::date + interval '1 day')::timestamp AT TIME ZONE $3)
+             ELSE false
+           END`,
+          [from, to, BUSINESS_TIMEZONE]
+        );
+        const totals = await pool.query(
+          'SELECT ($1::numeric - $2::numeric)::text AS net_total',
+          [result.rows[0].gross_total, expenseResult.rows[0].expense_total]
+        );
+        return json(res, 200, { ...result.rows[0], expense_total: expenseResult.rows[0].expense_total, net_total: totals.rows[0].net_total });
       } catch { return json(res, 503, { error: 'گزارش در حال حاضر آماده نیست.' }); }
     }
     if (url.pathname === '/v1/owner/inventory') {
