@@ -44,6 +44,15 @@ CREATE TABLE IF NOT EXISTS inventory_snapshots (
 CREATE INDEX IF NOT EXISTS inventory_snapshots_latest_idx
   ON inventory_snapshots(received_at DESC);
 
+CREATE TABLE IF NOT EXISTS expense_snapshots (
+  snapshot_id UUID PRIMARY KEY,
+  device_id TEXT NOT NULL REFERENCES devices(device_id),
+  payload JSONB NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS expense_snapshots_latest_idx
+  ON expense_snapshots(received_at DESC);
+
 CREATE INDEX IF NOT EXISTS orders_owner_summary_idx
   ON orders(device_id, deleted_at, updated_at DESC);
 
