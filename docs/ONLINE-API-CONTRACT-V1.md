@@ -76,4 +76,6 @@ No POST, PUT, PATCH or DELETE business-data endpoint is available to the owner m
 - Audit records cover login, device revocation, event acceptance/rejection and privileged actions.
 
 ## Current implementation boundary
+A first private Node.js/PostgreSQL API scaffold now exists under `server/` on `online-development`. It includes liveness/readiness routes, hashed bearer-token authentication for a provisioned device and owner, per-event transactional persistence, idempotency conflict detection, an audit log, and a read-only owner sales summary. The owner inventory route explicitly reports unavailable until inventory snapshots are added to the device outbox. The service is not deployed, credentials are not provisioned, and it must remain bound to localhost behind HTTPS when deployed.
+
 The Windows app now has a durable SQLite outbox for order create/update/delete changes, a one-time explicit method to queue historical orders when the owner starts cloud pairing, and local IPC to read/acknowledge events. Historical orders are not queued automatically merely by installing the development build. No network sync worker or deployed API exists yet. The next implementation step is the Node.js API and PostgreSQL service, followed by a retrying sync worker. Until then, queued events remain local and the POS continues to work offline.
