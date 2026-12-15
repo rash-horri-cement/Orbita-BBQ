@@ -65,7 +65,7 @@ Rules:
 Exchanges the owner login token for a short-lived bearer session. The response includes an access token and a 30-minute expiry.
 
 ### GET /v1/owner/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
-Returns sales totals, receipt counts, cancelled receipt counts, payment-method totals, expenses and net total after expenses for the requested period.
+Returns sales totals, receipt counts, cancelled receipt counts, payment-method totals, expenses and net total after expenses for the requested period. Date boundaries use the configured business timezone (default Asia/Tehran), not the phone's timezone.
 
 ### GET /v1/owner/inventory
 Returns current stock, minimum stock and low-stock indicators. Does not expose editing operations.
